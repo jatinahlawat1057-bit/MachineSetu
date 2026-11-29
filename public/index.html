@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -1009,7 +1009,526 @@
                 transition: none !important;
             }
         }
-    </style>
+    
+        /* MACHINESETU FINAL VISUAL REDESIGN */
+
+        body {
+            background: #f4f7fc;
+            color: #14213d;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+
+        .navbar {
+            background: rgba(255,255,255,.96);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid #e8edf5;
+            box-shadow: 0 5px 25px rgba(15,35,75,.05);
+        }
+
+        .logo {
+            font-weight: 900;
+            letter-spacing: -1px;
+        }
+
+        .logo span {
+            color: #2563eb;
+        }
+
+        .nav-links a {
+            font-weight: 700;
+            transition: color .2s ease;
+        }
+
+        .nav-links a:hover {
+            color: #2563eb;
+        }
+
+        /* HERO WITH REAL MACHINERY PHOTO */
+
+        .hero {
+            position: relative;
+            grid-template-columns: 1.05fr .95fr;
+            min-height: 530px;
+            padding: 75px 7%;
+            border-radius: 0 0 35px 35px;
+            background:
+                linear-gradient(90deg,
+                    rgba(8,20,48,.96) 0%,
+                    rgba(8,20,48,.86) 42%,
+                    rgba(8,20,48,.48) 100%),
+                url("https://images.unsplash.com/photo-1580901368919-7738efb0f87e?auto=format&fit=crop&w=1800&q=85")
+                center / cover no-repeat;
+        }
+
+        .hero-content {
+            max-width: 650px;
+        }
+
+        .hero-tag {
+            border: 1px solid rgba(255,255,255,.25);
+            background: rgba(255,255,255,.12);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 10px 16px;
+        }
+
+        .hero h1 {
+            font-size: clamp(42px, 5.2vw, 68px);
+            line-height: 1.08;
+            letter-spacing: -2px;
+            text-shadow: 0 5px 25px rgba(0,0,0,.15);
+        }
+
+        .hero h1 span {
+            color: #ffd166;
+        }
+
+        .hero p {
+            color: #e3eaf7;
+            line-height: 1.8;
+            font-size: 17px;
+        }
+
+        .hero-buttons .btn {
+            min-height: 50px;
+            border-radius: 12px;
+        }
+
+        .btn {
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,.12);
+        }
+
+        /* MACHINE PHOTO CARD */
+
+        .hero-visual {
+            display: block !important;
+            position: relative;
+            min-height: 340px;
+        }
+
+        .visual-circle {
+            width: 310px;
+            height: 310px;
+            top: 10px;
+            right: 5%;
+            background: rgba(255,255,255,.08);
+            border: 1px solid rgba(255,255,255,.2);
+        }
+
+        .visual-machine {
+            position: absolute;
+            top: 35px;
+            right: 2%;
+            width: 90%;
+            max-width: 430px;
+            height: 270px;
+            border-radius: 24px;
+            overflow: hidden;
+            font-size: 0;
+            background:
+                linear-gradient(135deg, rgba(13,27,55,.08), rgba(13,27,55,.18)),
+                url("https://images.unsplash.com/photo-1580901368919-7738efb0f87e?auto=format&fit=crop&w=900&q=85")
+                center / cover no-repeat;
+            border: 4px solid rgba(255,255,255,.25);
+            box-shadow: 0 25px 55px rgba(0,0,0,.35);
+            z-index: 2;
+        }
+
+        .floating-card {
+            border: 1px solid #edf0f6;
+            border-radius: 16px;
+            box-shadow: 0 18px 45px rgba(0,0,0,.18);
+            z-index: 3;
+        }
+
+        .floating-top {
+            top: 10px;
+            left: -5px;
+        }
+
+        .floating-bottom {
+            right: -5px;
+            bottom: 0;
+        }
+
+        /* SEARCH PANEL */
+
+        .search-section {
+            margin-top: -42px;
+            padding: 0 5%;
+        }
+
+        .search-card {
+            border: 1px solid #e7ecf4;
+            border-radius: 22px;
+            box-shadow: 0 22px 60px rgba(20,40,85,.12);
+            padding: 26px;
+        }
+
+        #searchForm {
+            gap: 16px;
+        }
+
+        .search-field input,
+        .search-field select {
+            min-height: 52px;
+            border: 1px solid #dce3ef;
+            border-radius: 12px;
+            background: #f9fbff;
+            padding: 12px 14px;
+            outline: none;
+            transition: border .2s ease, box-shadow .2s ease;
+        }
+
+        .search-field input:focus,
+        .search-field select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37,99,235,.1);
+        }
+
+        .search-button {
+            min-height: 52px;
+            border-radius: 12px;
+        }
+
+        /* SECTIONS */
+
+        .section {
+            padding: 85px 0;
+        }
+
+        .section-heading h2 {
+            color: #14213d;
+            font-size: clamp(28px, 3vw, 40px);
+            letter-spacing: -1px;
+            font-weight: 900;
+        }
+
+        .section-heading p {
+            color: #68758c;
+            line-height: 1.7;
+        }
+
+        .eyebrow {
+            color: #2563eb;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+        }
+
+        /* CATEGORY CARDS */
+
+        .category-grid {
+            gap: 22px;
+        }
+
+        .category-card {
+            position: relative;
+            min-height: 230px;
+            padding: 28px;
+            text-align: left;
+            border: 1px solid #e5eaf3;
+            border-radius: 22px;
+            background: white;
+            box-shadow: 0 10px 35px rgba(20,40,85,.05);
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+        .category-card:hover {
+            transform: translateY(-7px);
+            box-shadow: 0 22px 45px rgba(20,40,85,.12);
+            border-color: #cbd9ff;
+        }
+
+        .category-icon {
+            display: grid;
+            place-items: center;
+            width: 62px;
+            height: 62px;
+            border-radius: 18px;
+            background: #edf3ff;
+            font-size: 30px;
+            margin-bottom: 20px;
+        }
+
+        .category-card h3 {
+            font-size: 21px;
+            font-weight: 900;
+            color: #172744;
+        }
+
+        .category-card p {
+            color: #68758c;
+            line-height: 1.6;
+        }
+
+        .category-arrow {
+            color: #2563eb;
+            font-size: 24px;
+            font-weight: 900;
+        }
+
+        /* MACHINE LISTINGS */
+
+        .machines-section {
+            background: #fff;
+        }
+
+        .machine-grid {
+            gap: 24px;
+        }
+
+        .machine-card {
+            overflow: hidden;
+            border: 1px solid #e7ecf4;
+            border-radius: 22px;
+            background: white;
+            box-shadow: 0 10px 35px rgba(20,40,85,.06);
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+        .machine-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 22px 45px rgba(20,40,85,.13);
+        }
+
+        .machine-image {
+            height: 220px;
+            overflow: hidden;
+            background: #e9eef7;
+        }
+
+        .machine-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .4s ease;
+        }
+
+        .machine-card:hover .machine-image img {
+            transform: scale(1.06);
+        }
+
+        .machine-card h3 {
+            color: #172744;
+            font-weight: 900;
+        }
+
+        .machine-card p {
+            color: #68758c;
+            line-height: 1.6;
+        }
+
+        /* HOW IT WORKS */
+
+        .steps-grid {
+            gap: 22px;
+        }
+
+        .step-card {
+            padding: 30px;
+            border: 1px solid #e5eaf3;
+            border-radius: 22px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(20,40,85,.05);
+        }
+
+        .step-number {
+            display: grid;
+            place-items: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            background: #edf3ff;
+            color: #2563eb;
+            font-weight: 900;
+            margin-bottom: 22px;
+        }
+
+        .step-card h3 {
+            color: #172744;
+            font-weight: 900;
+        }
+
+        .step-card p {
+            color: #68758c;
+            line-height: 1.75;
+        }
+
+        /* OWNER CTA */
+
+        .owner-banner {
+            padding: 48px;
+            border-radius: 28px;
+            background:
+                radial-gradient(circle at 85% 15%, rgba(255,209,102,.22), transparent 30%),
+                linear-gradient(135deg, #10234b, #1d438c);
+            box-shadow: 0 25px 60px rgba(16,35,75,.2);
+        }
+
+        .owner-banner h2 {
+            color: white;
+            font-size: clamp(28px, 3vw, 40px);
+            font-weight: 900;
+        }
+
+        .owner-banner p {
+            color: #dce6f8;
+            line-height: 1.8;
+        }
+
+        /* FOOTER */
+
+        footer {
+            background: #0b1428;
+            color: #dce6f8;
+            padding-top: 65px;
+        }
+
+        .footer-content h3 {
+            color: white;
+            font-weight: 900;
+        }
+
+        .footer-content a:not(.logo) {
+            color: #b8c5dc;
+            transition: color .2s ease;
+        }
+
+        .footer-content a:not(.logo):hover {
+            color: #ffd166;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,.12);
+            color: #9eacc5;
+        }
+
+        /* LISTING FORM */
+
+        .modal-content {
+            border-radius: 24px;
+            border: 1px solid #e5eaf3;
+            box-shadow: 0 30px 90px rgba(0,0,0,.25);
+        }
+
+        .input-group input,
+        .input-group select,
+        .input-group textarea {
+            border: 1px solid #dce3ef;
+            border-radius: 11px;
+            background: #f9fbff;
+            padding: 13px;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus,
+        .input-group textarea:focus {
+            border-color: #2563eb;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(37,99,235,.1);
+        }
+
+        .form-submit {
+            min-height: 52px;
+            border-radius: 12px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 850px) {
+            .hero {
+                grid-template-columns: 1fr;
+                padding: 55px 6% 75px;
+            }
+
+            .hero-visual {
+                min-height: 300px;
+                margin-top: 15px;
+            }
+
+            .visual-machine {
+                right: 5%;
+                width: 85%;
+                height: 240px;
+            }
+
+            .visual-circle {
+                right: 8%;
+                width: 250px;
+                height: 250px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .hero {
+                padding: 42px 5% 70px;
+                border-radius: 0 0 24px 24px;
+            }
+
+            .hero h1 {
+                font-size: 39px;
+            }
+
+            .hero-visual {
+                display: block !important;
+                min-height: 250px;
+            }
+
+            .visual-machine {
+                top: 15px;
+                right: 3%;
+                width: 94%;
+                height: 205px;
+            }
+
+            .visual-circle {
+                width: 210px;
+                height: 210px;
+                right: 4%;
+            }
+
+            .floating-card {
+                padding: 10px 12px;
+            }
+
+            .floating-top {
+                left: -2px;
+                top: 0;
+            }
+
+            .floating-bottom {
+                right: -2px;
+                bottom: 0;
+            }
+
+            .search-section {
+                margin-top: -25px;
+            }
+
+            .search-card {
+                padding: 16px;
+            }
+
+            .section {
+                padding: 58px 0;
+            }
+
+            .category-card,
+            .step-card {
+                border-radius: 18px;
+            }
+
+            .owner-banner {
+                padding: 28px 22px;
+                border-radius: 22px;
+            }
+        }
+</style>
 </head>
 
 <body>

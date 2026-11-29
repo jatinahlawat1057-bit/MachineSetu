@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>MachineSetu | Machinery Rental Marketplace</title>
+
+    <meta
+        name="description"
+        content="Find and rent construction equipment, industrial machinery, generators and forklifts with MachineSetu."
+    >
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="navbar">
+
+    <a href="/" class="logo">
+        Machine<span>Setu</span>
+    </a>
+
+    <nav class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#categories">Categories</a>
+        <a href="#machines">Machines</a>
+        <a href="#how">How It Works</a>
+    </nav>
+
+    <button
+        class="btn btn-blue"
+        id="openListingBtn"
+    >
+        + List Machine
+    </button>
+
+</header>
+
+
+<!-- HERO -->
+
+<section class="hero" id="home">
+
+    <div class="hero-content">
+
+        <div class="hero-tag">
+            INDUSTRIAL EQUIPMENT RENTAL MARKETPLACE
+        </div>
+
+        <h1>
+            Rent the Right Machine.<br>
+            <span>Get Work Done.</span>
+        </h1>
+
+        <p>
+            Discover construction equipment, industrial machinery,
+            generators and material handling equipment for your
+            next project.
+        </p>
+
+        <div class="hero-buttons">
+
+            <a href="#machines" class="btn btn-yellow">
+                Explore Machines →
+            </a>
+
+            <button
+                class="btn btn-outline"
+                id="heroListBtn"
+            >
+                List Your Machine
+            </button>
+
+        </div>
+
+        <div class="hero-stats">
+
+            <div>
+                <strong>3</strong>
+                <span>Equipment Categories</span>
+            </div>
+
+            <div>
+                <strong>24/7</strong>
+                <span>Online Enquiries</span>
+            </div>
+
+            <div>
+                <strong>India</strong>
+                <span>Marketplace Vision</span>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="hero-visual">
+
+        <div class="visual-circle"></div>
+
+        <div class="visual-machine">
+            🚜
+        </div>
+
+        <div class="floating-card floating-top">
+            <span class="floating-icon">⚙️</span>
+            <div>
+                <strong>Industrial Equipment</strong>
+                <small>Find machines for your work</small>
+            </div>
+        </div>
+
+        <div class="floating-card floating-bottom">
+            <span class="floating-icon">📍</span>
+            <div>
+                <strong>Search by Location</strong>
+                <small>Find equipment nearby</small>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- SEARCH -->
+
+<section class="search-section">
+
+    <div class="search-card">
+
+        <form id="searchForm">
+
+            <div class="search-field">
+
+                <label for="searchQuery">
+                    MACHINE
+                </label>
+
+                <input
+                    type="text"
+                    id="searchQuery"
+                    placeholder="JCB, Generator, Forklift..."
+                >
+
+            </div>
+
+            <div class="search-field">
+
+                <label for="searchCategory">
+                    CATEGORY
+                </label>
+
+                <select id="searchCategory">
+
+                    <option value="">All Categories</option>
+
+                    <option value="construction">
+                        Construction
+                    </option>
+
+                    <option value="handling">
+                        Material Handling
+                    </option>
+
+                    <option value="industrial">
+                        Industrial
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="search-field">
+
+                <label for="searchLocation">
+                    LOCATION
+                </label>
+
+                <input
+                    type="text"
+                    id="searchLocation"
+                    placeholder="City or area"
+                >
+
+            </div>
+
+            <button
+                type="submit"
+                class="btn btn-blue search-button"
+            >
+                Search Machines
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+
+<!-- CATEGORIES -->
+
+<section class="section" id="categories">
+
+    <div class="container">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="eyebrow">
+                    BROWSE CATEGORIES
+                </span>
+
+                <h2>
+                    Equipment for Every Job
+                </h2>
+
+                <p>
+                    Explore machinery according to your project needs.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="category-grid">
+
+            <button
+                class="category-card"
+                data-category="construction"
+            >
+
+                <div class="category-icon">
+                    🚜
+                </div>
+
+                <h3>Construction</h3>
+
+                <p>
+                    JCB, Excavator, Bulldozer
+                </p>
+
+                <span class="category-arrow">→</span>
+
+            </button>
+
+            <button
+                class="category-card"
+                data-category="handling"
+            >
+
+                <div class="category-icon">
+                    🏗️
+                </div>
+
+                <h3>Material Handling</h3>
+
+                <p>
+                    Forklift, Crane, Lifting Equipment
+                </p>
+
+                <span class="category-arrow">→</span>
+
+            </button>
+
+            <button
+                class="category-card"
+                data-category="industrial"
+            >
+
+                <div class="category-icon">
+                    ⚙️
+                </div>
+
+                <h3>Industrial</h3>
+
+                <p>
+                    Generator, Compressor, Motors
+                </p>
+
+                <span class="category-arrow">→</span>
+
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- MACHINES -->
+
+<section class="section machines-section" id="machines">
+
+    <div class="container">
+
+        <div class="section-heading machines-heading">
+
+            <div>
+                <span class="eyebrow">
+                    EQUIPMENT MARKETPLACE
+                </span>
+
+                <h2>
+                    Explore Rental Machines
+                </h2>
+
+                <p>
+                    Find equipment matching your project requirements.
+                </p>
+            </div>
+
+            <button
+                class="btn btn-light"
+                id="clearFiltersBtn"
+            >
+                Clear Filters
+            </button>
+
+        </div>
+
+        <div class="demo-notice" id="demoNotice">
+            Sample listings are shown for website preview.
+            They are not verified rental offers.
+        </div>
+
+        <div
+            class="machine-grid"
+            id="machineGrid"
+        >
+
+            <div class="loading-card">
+                Loading machines...
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- HOW IT WORKS -->
+
+<section class="section" id="how">
+
+    <div class="container">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="eyebrow">
+                    SIMPLE PROCESS
+                </span>
+
+                <h2>
+                    How MachineSetu Works
+                </h2>
+
+                <p>
+                    Connect machine owners and renters in a few steps.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="steps-grid">
+
+            <div class="step-card">
+
+                <div class="step-number">
+                    01
+                </div>
+
+                <h3>Search Equipment</h3>
+
+                <p>
+                    Choose your machine, category and location
+                    according to your work requirement.
+                </p>
+
+            </div>
+
+            <div class="step-card">
+
+                <div class="step-number">
+                    02
+                </div>
+
+                <h3>Contact Owner</h3>
+
+                <p>
+                    Send a rental enquiry and discuss machine
+                    availability, pricing and requirements.
+                </p>
+
+            </div>
+
+            <div class="step-card">
+
+                <div class="step-number">
+                    03
+                </div>
+
+                <h3>Arrange Rental</h3>
+
+                <p>
+                    Confirm rental terms, transport, operator,
+                    security deposit and payment directly.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- OWNER CTA -->
+
+<section class="section owner-section">
+
+    <div class="container">
+
+        <div class="owner-banner">
+
+            <div class="owner-banner-content">
+
+                <span class="eyebrow">
+                    FOR MACHINE OWNERS
+                </span>
+
+                <h2>
+                    Put Your Equipment to Work
+                </h2>
+
+                <p>
+                    List your machinery on MachineSetu and connect
+                    with businesses looking for rental equipment.
+                </p>
+
+            </div>
+
+            <button
+                class="btn btn-yellow"
+                id="ownerListBtn"
+            >
+                List Your Machine →
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- FOOTER -->
+
+<footer>
+
+    <div class="footer-content">
+
+        <div class="footer-brand">
+
+            <a href="/" class="logo footer-logo">
+                Machine<span>Setu</span>
+            </a>
+
+            <p>
+                Connecting machine owners and businesses.
+                A smarter way to discover industrial and
+                construction equipment for rental.
+            </p>
+
+        </div>
+
+        <div>
+
+            <h3>Marketplace</h3>
+
+            <a href="#machines">Browse Machines</a>
+            <a href="#categories">Categories</a>
+            <a href="#how">How It Works</a>
+
+        </div>
+
+        <div>
+
+            <h3>For Owners</h3>
+
+            <a href="#" id="footerListBtn">
+                List Your Machine
+            </a>
+
+            <a href="/admin" target="_blank">
+                Admin Login
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+
+        © <span id="year"></span> MachineSetu.
+        All rights reserved.
+
+        <p>
+            Machine listings are subject to verification.
+            Always inspect equipment and confirm rental terms
+            before making a payment.
+        </p>
+
+    </div>
+
+</footer>
+
+
+<!-- LISTING MODAL -->
+
+<div class="modal" id="listingModal">
+
+    <div class="modal-content">
+
+        <button
+            class="modal-close"
+            id="closeListingModal"
+            aria-label="Close"
+        >
+            ×
+        </button>
+
+        <div class="modal-heading">
+
+            <span class="eyebrow">
+                MACHINE OWNER
+            </span>
+
+            <h2>List Your Machine</h2>
+
+            <p>
+                Submit your machine details for admin review.
+            </p>
+
+        </div>
+
+        <form id="listingForm">
+
+            <div class="form-grid">
+
+                <div class="input-group">
+
+                    <label for="ownerName">
+                        Owner Name *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="ownerName"
+                        required
+                        maxlength="80"
+                        placeholder="Your name"
+                    >
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="ownerPhone">
+                        Mobile Number *
+                    </label>
+
+                    <input
+                        type="tel"
+                        id="ownerPhone"
+                        required
+                        maxlength="15"
+                        placeholder="10 digit mobile"
+                    >
+
+                </div>
+
+                <div class="input-group full">
+
+                    <label for="machineTitle">
+                        Machine Name *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="machineTitle"
+                        required
+                        maxlength="100"
+                        placeholder="Example: JCB 3DX"
+                    >
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="machineCategory">
+                        Category *
+                    </label>
+
+                    <select
+                        id="machineCategory"
+                        required
+                    >
+
+                        <option value="">
+                            Select category
+                        </option>
+
+                        <option value="construction">
+                            Construction
+                        </option>
+
+                        <option value="handling">
+                            Material Handling
+                        </option>
+
+                        <option value="industrial">
+                            Industrial
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="machineLocation">
+                        Location *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="machineLocation"
+                        required
+                        maxlength="100"
+                        placeholder="City, State"
+                    >
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="machinePrice">
+                        Rental Price (₹) *
+                    </label>
+
+                    <input
+                        type="number"
+                        id="machinePrice"
+                        required
+                        min="1"
+                        max="10000000"
+                        placeholder="Example: 5000"
+                    >
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="rateType">
+                        Rental Rate *
+                    </label>
+
+                    <select id="rateType" required>
+
+                        <option value="day">
+                            Per Day
+                        </option>
+
+                        <option value="week">
+                            Per Week
+                        </option>
+
+                        <option value="month">
+                            Per Month
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="machineModel">
+                        Model / Year
+                    </label>
+
+                    <input
+                        type="text"
+                        id="machineModel"
+                        maxlength="100"
+                        placeholder="Machine model"
+                    >
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="machineOperator">
+                        Operator
+                    </label>
+
+                    <select id="machineOperator">
+
+                        <option value="On request">
+                            On request
+                        </option>
+
+                        <option value="Included">
+                            Included
+                        </option>
+
+                        <option value="Not included">
+                            Not included
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="machineTransport">
+                        Transport
+                    </label>
+
+                    <select id="machineTransport">
+
+                        <option value="On request">
+                            On request
+                        </option>
+
+                        <option value="Included">
+                            Included
+                        </option>
+
+                        <option value="Extra">
+                            Extra
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="input-group full">
+
+                    <label for="machineImage">
+                        Machine Image URL (Optional)
+                    </label>
+
+                    <input
+                        type="url"
+                        id="machineImage"
+                        placeholder="https://example.com/machine.jpg"
+                    >
+
+                </div>
+
+                <div class="input-group full">
+
+                    <label for="machineDescription">
+                        Description
+                    </label>
+
+                    <textarea
+                        id="machineDescription"
+                        maxlength="1000"
+                        placeholder="Condition, specifications, availability..."
+                    ></textarea>
+
+                </div>
+
+                <div class="consent-box full">
+
+                    <input
+                        type="checkbox"
+                        id="phoneConsent"
+                        required
+                    >
+
+                    <label for="phoneConsent">
+                        I agree that my business phone number may be
+                        displayed to potential renters so they can
+                        contact me on WhatsApp.
+                    </label>
+
+                </div>
+
+            </div>
+
+            <button
+                type="submit"
+                class="btn btn-blue form-submit"
+            >
+                Submit Listing
+            </button>
+
+            <p class="form-note">
+                Your listing will remain pending until an admin
+                approves it. This demo does not process payments.
+            </p>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>MachineSetu Admin</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body class="admin-body">
+
+<header class="admin-header">
+
+    <a href="/" class="logo">
+        Machine<span>Setu</span>
+    </a>
+
+    <a href="/" class="btn btn-light">
+        View Website
+    </a>
+
+</header>
+
+
+<main class="admin-container">
+
+    <!-- LOGIN -->
+
+    <section
+        class="admin-panel admin-login"
+        id="adminLoginPanel"
+    >
+
+        <h1>Admin Login</h1>
+
+        <p>
+            Login to review machine listings submitted by owners.
+        </p>
+
+        <form id="adminLoginForm">
+
+            <div class="input-group">
+
+                <label for="adminPassword">
+                    Admin Password
+                </label>
+
+                <input
+                    type="password"
+                    id="adminPassword"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Enter admin password"
+                >
+
+            </div>
+
+            <button
+                type="submit"
+                class="btn btn-blue"
+            >
+                Login
+            </button>
+
+        </form>
+
+        <div
+            class="admin-message"
+            id="loginMessage"
+        ></div>
+
+    </section>
+
+
+    <!-- DASHBOARD -->
+
+    <section
+        class="admin-panel"
+        id="adminDashboard"
+        hidden
+    >
+
+        <h1>Listing Management</h1>
+
+        <p>
+            Review submitted listings and approve or reject them.
+        </p>
+
+        <div class="admin-toolbar">
+
+            <select id="listingStatusFilter">
+
+                <option value="pending">
+                    Pending Listings
+                </option>
+
+                <option value="active">
+                    Approved Listings
+                </option>
+
+                <option value="rejected">
+                    Rejected Listings
+                </option>
+
+            </select>
+
+            <div>
+
+                <button
+                    class="btn btn-light"
+                    id="refreshListingsBtn"
+                >
+                    Refresh
+                </button>
+
+                <button
+                    class="btn btn-dark"
+                    id="adminLogoutBtn"
+                >
+                    Logout
+                </button>
+
+            </div>
+
+        </div>
+
+        <div
+            class="admin-list"
+            id="adminListings"
+        ></div>
+
+        <div
+            class="admin-message"
+            id="adminMessage"
+        ></div>
+
+    </section>
+
+</main>
+
+<script src="admin.js"></script>
+
+</body>
+</html>

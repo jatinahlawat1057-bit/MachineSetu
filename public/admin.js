@@ -54,6 +54,7 @@ async function adminRequest(url, options = {}) {
 
     if (response.status === 401) {
         logoutAdmin();
+
         throw new Error(
             "Admin session expired. Please login again."
         );
@@ -75,7 +76,6 @@ async function adminRequest(url, options = {}) {
 $("#adminLoginForm").addEventListener(
     "submit",
     async event => {
-
         event.preventDefault();
 
         const password =
@@ -124,9 +124,7 @@ $("#adminLoginForm").addEventListener(
         } catch (error) {
             $("#loginMessage").textContent =
                 error.message;
-
         }
-
     }
 );
 
@@ -208,6 +206,7 @@ function renderAdminListings(listings) {
         adminListings.innerHTML = `
             <div class="empty-state">
                 <h3>No listings found</h3>
+
                 <p>
                     There are no listings in this category.
                 </p>
@@ -226,30 +225,69 @@ function renderAdminListings(listings) {
                 ).toLocaleString("en-IN")
                 : "Unknown";
 
-            const actions =
-                listing.status === "pending"
-                    ? `
-                        <div class="admin-item-actions">
+            let actions = "";
 
-                            <button
-                                class="btn btn-green"
-                                data-action="active"
-                                data-id="${escapeHTML(listing.id)}"
-                            >
-                                Approve
-                            </button>
+            /* PENDING LISTING */
 
-                            <button
-                                class="btn btn-red"
-                                data-action="rejected"
-                                data-id="${escapeHTML(listing.id)}"
-                            >
-                                Reject
-                            </button>
+            if (listing.status === "pending") {
+                actions = `
+                    <div class="admin-item-actions">
 
-                        </div>
-                    `
-                    : "";
+                        <button
+                            class="btn btn-green"
+                            data-action="active"
+                            data-id="${escapeHTML(listing.id)}"
+                        >
+                            Approve
+                        </button>
+
+                        <button
+                            class="btn btn-red"
+                            data-action="rejected"
+                            data-id="${escapeHTML(listing.id)}"
+                        >
+                            Reject
+                        </button>
+
+                    </div>
+                `;
+            }
+
+            /* ACTIVE LISTING */
+
+            else if (listing.status === "active") {
+                actions = `
+                    <div class="admin-item-actions">
+
+                        <button
+                            class="btn btn-red"
+                            data-action="inactive"
+                            data-id="${escapeHTML(listing.id)}"
+                        >
+                            Deactivate
+                        </button>
+
+                    </div>
+                `;
+            }
+
+            /* INACTIVE LISTING */
+
+            else if (listing.status === "inactive") {
+                actions = `
+                    <div class="admin-item-actions">
+
+                        <button
+                            class="btn btn-green"
+                            data-action="active"
+                            data-id="${escapeHTML(listing.id)}"
+                        >
+                            Activate
+                        </button>
+
+                    </div>
+                `;
+            }
 
             return `
                 <article class="admin-item">
@@ -286,22 +324,30 @@ function renderAdminListings(listings) {
 
                     <p>
                         <strong>Model:</strong>
-                        ${escapeHTML(listing.model || "Not provided")}
+                        ${escapeHTML(
+                            listing.model || "Not provided"
+                        )}
                     </p>
 
                     <p>
                         <strong>Operator:</strong>
-                        ${escapeHTML(listing.operator || "Not provided")}
+                        ${escapeHTML(
+                            listing.operator || "Not provided"
+                        )}
                     </p>
 
                     <p>
                         <strong>Transport:</strong>
-                        ${escapeHTML(listing.transport || "Not provided")}
+                        ${escapeHTML(
+                            listing.transport || "Not provided"
+                        )}
                     </p>
 
                     <p>
                         <strong>Description:</strong>
-                        ${escapeHTML(listing.description || "No description")}
+                        ${escapeHTML(
+                            listing.description || "No description"
+                        )}
                     </p>
 
                     <p>
@@ -318,9 +364,12 @@ function renderAdminListings(listings) {
 
                 </article>
             `;
-
         }
     ).join("");
+
+    /* =====================================
+       ACTION BUTTON EVENTS
+    ===================================== */
 
     document.querySelectorAll(
         "[data-action]"
@@ -347,10 +396,32 @@ async function updateListingStatus(
     listingId,
     status
 ) {
-    const confirmMessage =
-        status === "active"
-            ? "Approve this machine listing?"
-            : "Reject this machine listing?";
+    let confirmMessage = "";
+    let successMessage = "";
+
+    if (status === "active") {
+        confirmMessage =
+            "Activate this machine listing?";
+
+        successMessage =
+            "Machine listing activated successfully.";
+    }
+
+    else if (status === "inactive") {
+        confirmMessage =
+            "Deactivate this machine? It will disappear from the public website.";
+
+        successMessage =
+            "Machine listing deactivated successfully.";
+    }
+
+    else if (status === "rejected") {
+        confirmMessage =
+            "Reject this machine listing?";
+
+        successMessage =
+            "Machine listing rejected.";
+    }
 
     if (!confirm(confirmMessage)) {
         return;
@@ -369,11 +440,7 @@ async function updateListingStatus(
             }
         );
 
-        showAdminMessage(
-            status === "active"
-                ? "Listing approved successfully."
-                : "Listing rejected."
-        );
+        showAdminMessage(successMessage);
 
         await loadAdminListings();
 

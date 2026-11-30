@@ -26,6 +26,7 @@ const allowedCategories = [
 const allowedStatuses = [
     "pending",
     "active",
+    "inactive",
     "rejected"
 ];
 
@@ -51,14 +52,18 @@ app.use(
     })
 );
 
-app.use(express.json({
-    limit: "20kb"
-}));
+app.use(
+    express.json({
+        limit: "20kb"
+    })
+);
 
-app.use(express.urlencoded({
-    extended: false,
-    limit: "20kb"
-}));
+app.use(
+    express.urlencoded({
+        extended: false,
+        limit: "20kb"
+    })
+);
 
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -165,7 +170,10 @@ function normalizePhone(value) {
 
     let digits = value.replace(/\D/g, "");
 
-    if (digits.length === 12 && digits.startsWith("91")) {
+    if (
+        digits.length === 12 &&
+        digits.startsWith("91")
+    ) {
         digits = digits.slice(2);
     }
 
@@ -196,6 +204,7 @@ function safeImageUrl(value) {
         }
 
         return url.toString();
+
     } catch {
         return null;
     }
@@ -238,7 +247,10 @@ function requireAdmin(req, res, next) {
 
     const session = adminSessions.get(token);
 
-    if (!session || session.expiresAt < Date.now()) {
+    if (
+        !session ||
+        session.expiresAt < Date.now()
+    ) {
         adminSessions.delete(token);
 
         return res.status(401).json({
@@ -267,77 +279,85 @@ app.get("/api/status", (req, res) => {
    GET APPROVED MACHINES
 ===================================== */
 
-app.get("/api/machines", async (req, res, next) => {
-    try {
-        const listings = await readListings();
+app.get(
+    "/api/machines",
+    async (req, res, next) => {
+        try {
+            const listings = await readListings();
 
-        let machines = listings.filter(
-            item => item.status === "active"
-        );
+            /*
+               Only active machines are visible
+               on the public website.
+            */
 
-        const query = cleanText(
-            req.query.q || "",
-            100
-        ).toLowerCase();
+            let machines = listings.filter(
+                item => item.status === "active"
+            );
 
-        const category = cleanText(
-            req.query.category || "",
-            50
-        ).toLowerCase();
+            const query = cleanText(
+                req.query.q || "",
+                100
+            ).toLowerCase();
 
-        const location = cleanText(
-            req.query.location || "",
-            100
-        ).toLowerCase();
+            const category = cleanText(
+                req.query.category || "",
+                50
+            ).toLowerCase();
 
-        if (query) {
-            machines = machines.filter(machine => {
-                const searchable = [
-                    machine.title,
-                    machine.model,
-                    machine.description,
-                    machine.location,
-                    machine.category
-                ].join(" ").toLowerCase();
+            const location = cleanText(
+                req.query.location || "",
+                100
+            ).toLowerCase();
 
-                return searchable.includes(query);
+            if (query) {
+                machines = machines.filter(machine => {
+                    const searchable = [
+                        machine.title,
+                        machine.model,
+                        machine.description,
+                        machine.location,
+                        machine.category
+                    ].join(" ").toLowerCase();
+
+                    return searchable.includes(query);
+                });
+            }
+
+            if (
+                category &&
+                allowedCategories.includes(category)
+            ) {
+                machines = machines.filter(
+                    machine => machine.category === category
+                );
+            }
+
+            if (location) {
+                machines = machines.filter(
+                    machine => machine.location
+                        .toLowerCase()
+                        .includes(location)
+                );
+            }
+
+            machines.sort((a, b) => {
+                return new Date(b.createdAt) -
+                    new Date(a.createdAt);
             });
+
+            machines = machines.slice(0, 100);
+
+            res.json({
+                success: true,
+                count: machines.length,
+                items: machines
+            });
+
+        } catch (error) {
+            next(error);
         }
-
-        if (
-            category &&
-            allowedCategories.includes(category)
-        ) {
-            machines = machines.filter(
-                machine => machine.category === category
-            );
-        }
-
-        if (location) {
-            machines = machines.filter(
-                machine => machine.location
-                    .toLowerCase()
-                    .includes(location)
-            );
-        }
-
-        machines.sort((a, b) => {
-            return new Date(b.createdAt) -
-                new Date(a.createdAt);
-        });
-
-        machines = machines.slice(0, 100);
-
-        res.json({
-            success: true,
-            count: machines.length,
-            items: machines
-        });
-
-    } catch (error) {
-        next(error);
     }
-});
+);
 
 /* =====================================
    SUBMIT MACHINE LISTING
@@ -533,7 +553,8 @@ app.post(
         const token = createAdminToken();
 
         adminSessions.set(token, {
-            expiresAt: Date.now() + 12 * 60 * 60 * 1000
+            expiresAt:
+                Date.now() + 12 * 60 * 60 * 1000
         });
 
         res.json({
@@ -585,7 +606,8 @@ app.get(
 );
 
 /* =====================================
-   APPROVE / REJECT LISTING
+   UPDATE LISTING STATUS
+   APPROVE / REJECT / ACTIVATE / DEACTIVATE
 ===================================== */
 
 app.patch(
@@ -603,12 +625,20 @@ app.patch(
                 20
             );
 
+            /*
+               Allowed status changes:
+               active   = approve or activate
+               inactive = deactivate
+               rejected = reject
+            */
+
             if (
                 status !== "active" &&
-                status !== "rejected"
+                status !== "rejected" &&
+                status !== "inactive"
             ) {
                 return res.status(400).json({
-                    error: "Status must be active or rejected."
+                    error: "Status must be active, inactive, or rejected."
                 });
             }
 
@@ -625,16 +655,29 @@ app.patch(
             }
 
             listing.status = status;
+
             listing.updatedAt =
                 new Date().toISOString();
 
             await saveListings(listings);
 
+            let message = "";
+
+            if (status === "active") {
+                message = "Listing approved or activated.";
+            }
+
+            else if (status === "inactive") {
+                message = "Listing deactivated.";
+            }
+
+            else {
+                message = "Listing rejected.";
+            }
+
             res.json({
                 success: true,
-                message: status === "active"
-                    ? "Listing approved."
-                    : "Listing rejected."
+                message
             });
 
         } catch (error) {

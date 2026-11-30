@@ -1,3 +1,4 @@
+
 const $ = (selector) => {
     return document.querySelector(selector);
 };
@@ -21,108 +22,11 @@ const categoryIcons = {
 };
 
 /* =====================================
-   SAMPLE PREVIEW DATA
-   Not real rental listings
-===================================== */
-
-const sampleMachines = [
-    {
-        id: "demo-1",
-        title: "JCB 3DX Backhoe Loader",
-        category: "construction",
-        location: "Rohtak, Haryana",
-        price: 5500,
-        rateType: "day",
-        model: "JCB 3DX",
-        operator: "On request",
-        transport: "Extra",
-        description: "",
-        imageUrl: "",
-        isDemo: true
-    },
-
-    {
-        id: "demo-2",
-        title: "3 Ton Diesel Forklift",
-        category: "handling",
-        location: "Panipat, Haryana",
-        price: 2800,
-        rateType: "day",
-        model: "3T Forklift",
-        operator: "On request",
-        transport: "Extra",
-        description: "",
-        imageUrl: "",
-        isDemo: true
-    },
-
-    {
-        id: "demo-3",
-        title: "125 KVA Diesel Generator",
-        category: "industrial",
-        location: "Rewari, Haryana",
-        price: 3500,
-        rateType: "day",
-        model: "125 KVA",
-        operator: "On request",
-        transport: "Extra",
-        description: "",
-        imageUrl: "",
-        isDemo: true
-    },
-
-    {
-        id: "demo-4",
-        title: "25 Ton Mobile Crane",
-        category: "construction",
-        location: "Gurugram, Haryana",
-        price: 18000,
-        rateType: "day",
-        model: "25T Crane",
-        operator: "On request",
-        transport: "Extra",
-        description: "",
-        imageUrl: "",
-        isDemo: true
-    },
-
-    {
-        id: "demo-5",
-        title: "Industrial Air Compressor",
-        category: "industrial",
-        location: "Delhi",
-        price: 2200,
-        rateType: "day",
-        model: "Industrial",
-        operator: "Not included",
-        transport: "Extra",
-        description: "",
-        imageUrl: "",
-        isDemo: true
-    },
-
-    {
-        id: "demo-6",
-        title: "Heavy Duty Excavator",
-        category: "construction",
-        location: "Bahadurgarh, Haryana",
-        price: 9500,
-        rateType: "day",
-        model: "Excavator",
-        operator: "On request",
-        transport: "Extra",
-        description: "",
-        imageUrl: "",
-        isDemo: true
-    }
-];
-
-/* =====================================
    HELPERS
 ===================================== */
 
 function escapeHTML(value) {
-    return String(value || "")
+    return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -136,6 +40,11 @@ function formatPrice(value) {
 
 function showToast(message) {
     const toast = $("#toast");
+
+    if (!toast) {
+        alert(message);
+        return;
+    }
 
     toast.textContent = message;
     toast.classList.add("show");
@@ -169,43 +78,17 @@ function getSearchParams() {
     };
 }
 
-function filterSampleMachines(params) {
-    return sampleMachines.filter(machine => {
-
-        const query = params.q.toLowerCase();
-        const location = params.location.toLowerCase();
-
-        const searchable = [
-            machine.title,
-            machine.model,
-            machine.location,
-            machine.category
-        ].join(" ").toLowerCase();
-
-        const matchesQuery =
-            !query || searchable.includes(query);
-
-        const matchesCategory =
-            !params.category ||
-            machine.category === params.category;
-
-        const matchesLocation =
-            !location ||
-            machine.location.toLowerCase().includes(location);
-
-        return (
-            matchesQuery &&
-            matchesCategory &&
-            matchesLocation
-        );
-    });
-}
-
 /* =====================================
    LOAD MACHINES
+   Real listings only
 ===================================== */
 
 async function loadMachines() {
+    if (!machineGrid) {
+        console.error("Machine grid element not found.");
+        return;
+    }
+
     machineGrid.innerHTML = `
         <div class="loading-card">
             Loading machines...
@@ -234,34 +117,69 @@ async function loadMachines() {
         );
 
         if (!response.ok) {
-            throw new Error("Unable to load machines.");
+            throw new Error(
+                "Unable to load machine listings."
+            );
         }
 
         const data = await response.json();
 
-        const realMachines = Array.isArray(data.items)
-            ? data.items
+        machines = Array.isArray(data.items)
+            ? data.items.filter(machine => {
+                return machine &&
+                    !String(machine.id || "").startsWith("demo-") &&
+                    !machine.isDemo;
+            })
             : [];
 
-        if (realMachines.length > 0) {
-            machines = realMachines;
-            usingDemoData = false;
-        } else {
-            machines = filterSampleMachines(params);
-            usingDemoData = true;
+        usingDemoData = false;
+
+        if (demoNotice) {
+            demoNotice.classList.add("hidden");
         }
 
+        renderMachines();
+
     } catch (error) {
-        machines = filterSampleMachines(params);
-        usingDemoData = true;
+        console.error(
+            "Machine listing loading error:",
+            error
+        );
+
+        machines = [];
+        usingDemoData = false;
+
+        if (demoNotice) {
+            demoNotice.classList.add("hidden");
+        }
+
+        machineGrid.innerHTML = `
+            <div class="empty-state">
+                <h3>Unable to load machines</h3>
+                <p>
+                    Please check your internet connection
+                    and try again.
+                </p>
+
+                <button
+                    type="button"
+                    class="retry-machines-btn"
+                    id="retryMachinesBtn"
+                >
+                    Try Again
+                </button>
+            </div>
+        `;
+
+        const retryButton = $("#retryMachinesBtn");
+
+        if (retryButton) {
+            retryButton.addEventListener(
+                "click",
+                loadMachines
+            );
+        }
     }
-
-    demoNotice.classList.toggle(
-        "hidden",
-        !usingDemoData
-    );
-
-    renderMachines();
 }
 
 /* =====================================
@@ -269,21 +187,42 @@ async function loadMachines() {
 ===================================== */
 
 function renderMachines() {
+    if (!machineGrid) {
+        return;
+    }
+
     if (!machines.length) {
         machineGrid.innerHTML = `
             <div class="empty-state">
-                <h3>No machines found</h3>
+                <h3>No machines available yet</h3>
+
                 <p>
-                    Try changing your search or location.
+                    No approved machine listings were found.
+                    Be the first to list your machine on MachineSetu.
                 </p>
+
+                <button
+                    type="button"
+                    id="emptyListMachineBtn"
+                >
+                    List Your Machine
+                </button>
             </div>
         `;
+
+        const listButton = $("#emptyListMachineBtn");
+
+        if (listButton) {
+            listButton.addEventListener(
+                "click",
+                openListingModal
+            );
+        }
 
         return;
     }
 
     machineGrid.innerHTML = machines.map(machine => {
-
         const category = categoryNames[
             machine.category
         ] || "Equipment";
@@ -299,6 +238,7 @@ function renderMachines() {
                     alt="${escapeHTML(machine.title)}"
                     loading="lazy"
                     referrerpolicy="no-referrer"
+                    onerror="this.style.display='none'"
                 >
             `
             : `
@@ -307,17 +247,13 @@ function renderMachines() {
                 </span>
             `;
 
-        const badge = machine.isDemo
-            ? "Sample"
-            : "Verified Listing";
-
         return `
             <article class="machine-card">
 
                 <div class="machine-image">
 
                     <span class="machine-badge">
-                        ${badge}
+                        Approved Listing
                     </span>
 
                     ${image}
@@ -341,15 +277,26 @@ function renderMachines() {
                     <div class="machine-specs">
 
                         <span>
-                            ${escapeHTML(machine.model || "Model on request")}
+                            ${escapeHTML(
+                                machine.model ||
+                                "Model on request"
+                            )}
                         </span>
 
                         <span>
-                            Operator: ${escapeHTML(machine.operator || "On request")}
+                            Operator:
+                            ${escapeHTML(
+                                machine.operator ||
+                                "On request"
+                            )}
                         </span>
 
                         <span>
-                            Transport: ${escapeHTML(machine.transport || "On request")}
+                            Transport:
+                            ${escapeHTML(
+                                machine.transport ||
+                                "On request"
+                            )}
                         </span>
 
                     </div>
@@ -358,6 +305,7 @@ function renderMachines() {
 
                         <div class="machine-price">
                             ₹${formatPrice(machine.price)}
+
                             <small>
                                 ${getRateLabel(machine.rateType)}
                             </small>
@@ -366,10 +314,9 @@ function renderMachines() {
                         <button
                             class="machine-contact"
                             data-machine-id="${escapeHTML(machine.id)}"
+                            type="button"
                         >
-                            ${machine.isDemo
-                                ? "Preview"
-                                : "WhatsApp Owner"}
+                            WhatsApp Owner
                         </button>
 
                     </div>
@@ -378,19 +325,16 @@ function renderMachines() {
 
             </article>
         `;
-
     }).join("");
 
     document.querySelectorAll(
         ".machine-contact"
     ).forEach(button => {
-
         button.addEventListener("click", () => {
             contactMachineOwner(
                 button.dataset.machineId
             );
         });
-
     });
 }
 
@@ -399,20 +343,12 @@ function renderMachines() {
 ===================================== */
 
 function contactMachineOwner(machineId) {
-    const machine = machines.find(
-        item => item.id === machineId
-    );
+    const machine = machines.find(item => {
+        return String(item.id) === String(machineId);
+    });
 
     if (!machine) {
         showToast("Machine listing not found.");
-        return;
-    }
-
-    if (machine.isDemo) {
-        showToast(
-            "This is a sample listing. Real owner contact is not available."
-        );
-
         return;
     }
 
@@ -424,15 +360,28 @@ function contactMachineOwner(machineId) {
         return;
     }
 
+    const phone = String(machine.ownerPhone)
+        .replace(/\D/g, "");
+
+    if (!phone) {
+        showToast(
+            "Owner phone number is invalid."
+        );
+
+        return;
+    }
+
     const message = encodeURIComponent(
         "Hello, I found your " +
         machine.title +
-        " listing on MachineSetu. I am interested in renting this machine. Please share availability and rental terms."
+        " listing on MachineSetu. " +
+        "I am interested in renting this machine. " +
+        "Please share availability and rental terms."
     );
 
     const whatsappURL =
         "https://wa.me/" +
-        machine.ownerPhone +
+        phone +
         "?text=" +
         message;
 
@@ -450,52 +399,56 @@ function contactMachineOwner(machineId) {
 document.querySelectorAll(
     ".category-card"
 ).forEach(card => {
-
     card.addEventListener("click", () => {
-
         $("#searchCategory").value =
             card.dataset.category;
 
         loadMachines();
 
-        document.querySelector(
-            "#machines"
-        ).scrollIntoView({
-            behavior: "smooth"
-        });
+        const machinesSection = $("#machines");
 
+        if (machinesSection) {
+            machinesSection.scrollIntoView({
+                behavior: "smooth"
+            });
+        }
     });
-
 });
 
 /* =====================================
    SEARCH FORM
 ===================================== */
 
-$("#searchForm").addEventListener(
-    "submit",
-    event => {
-        event.preventDefault();
-        loadMachines();
-    }
-);
+const searchForm = $("#searchForm");
+
+if (searchForm) {
+    searchForm.addEventListener(
+        "submit",
+        event => {
+            event.preventDefault();
+            loadMachines();
+        }
+    );
+}
 
 /* =====================================
    CLEAR FILTERS
 ===================================== */
 
-$("#clearFiltersBtn").addEventListener(
-    "click",
-    () => {
+const clearFiltersButton = $("#clearFiltersBtn");
 
-        $("#searchQuery").value = "";
-        $("#searchCategory").value = "";
-        $("#searchLocation").value = "";
+if (clearFiltersButton) {
+    clearFiltersButton.addEventListener(
+        "click",
+        () => {
+            $("#searchQuery").value = "";
+            $("#searchCategory").value = "";
+            $("#searchLocation").value = "";
 
-        loadMachines();
-
-    }
-);
+            loadMachines();
+        }
+    );
+}
 
 /* =====================================
    LISTING MODAL
@@ -504,62 +457,88 @@ $("#clearFiltersBtn").addEventListener(
 const listingModal = $("#listingModal");
 
 function openListingModal() {
+    if (!listingModal) {
+        return;
+    }
+
     listingModal.classList.add("show");
     document.body.style.overflow = "hidden";
 }
 
 function closeListingModal() {
+    if (!listingModal) {
+        return;
+    }
+
     listingModal.classList.remove("show");
     document.body.style.overflow = "";
 }
 
-$("#openListingBtn").addEventListener(
-    "click",
-    openListingModal
-);
+const openListingButton = $("#openListingBtn");
 
-$("#heroListBtn").addEventListener(
-    "click",
-    openListingModal
-);
+if (openListingButton) {
+    openListingButton.addEventListener(
+        "click",
+        openListingModal
+    );
+}
 
-$("#ownerListBtn").addEventListener(
-    "click",
-    openListingModal
-);
+const heroListButton = $("#heroListBtn");
 
-$("#footerListBtn").addEventListener(
-    "click",
-    event => {
-        event.preventDefault();
-        openListingModal();
-    }
-);
+if (heroListButton) {
+    heroListButton.addEventListener(
+        "click",
+        openListingModal
+    );
+}
 
-$("#closeListingModal").addEventListener(
-    "click",
-    closeListingModal
-);
+const ownerListButton = $("#ownerListBtn");
 
-listingModal.addEventListener(
-    "click",
-    event => {
+if (ownerListButton) {
+    ownerListButton.addEventListener(
+        "click",
+        openListingModal
+    );
+}
 
-        if (event.target === listingModal) {
-            closeListingModal();
+const footerListButton = $("#footerListBtn");
+
+if (footerListButton) {
+    footerListButton.addEventListener(
+        "click",
+        event => {
+            event.preventDefault();
+            openListingModal();
         }
+    );
+}
 
-    }
-);
+const closeListingButton = $("#closeListingModal");
+
+if (closeListingButton) {
+    closeListingButton.addEventListener(
+        "click",
+        closeListingModal
+    );
+}
+
+if (listingModal) {
+    listingModal.addEventListener(
+        "click",
+        event => {
+            if (event.target === listingModal) {
+                closeListingModal();
+            }
+        }
+    );
+}
 
 document.addEventListener(
     "keydown",
     event => {
-
         if (event.key === "Escape") {
             closeListingModal();
         }
-
     }
 );
 
@@ -567,124 +546,127 @@ document.addEventListener(
    SUBMIT MACHINE LISTING
 ===================================== */
 
-$("#listingForm").addEventListener(
-    "submit",
-    async event => {
+const listingForm = $("#listingForm");
 
-        event.preventDefault();
+if (listingForm) {
+    listingForm.addEventListener(
+        "submit",
+        async event => {
+            event.preventDefault();
 
-        const submitButton =
-            event.target.querySelector(
-                'button[type="submit"]'
-            );
+            const submitButton =
+                event.target.querySelector(
+                    'button[type="submit"]'
+                );
 
-        submitButton.disabled = true;
-        submitButton.textContent = "Submitting...";
+            if (!submitButton) {
+                return;
+            }
 
-        const payload = {
-            ownerName: $("#ownerName").value.trim(),
-            ownerPhone: $("#ownerPhone").value.trim(),
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
 
-            title: $("#machineTitle").value.trim(),
-            category: $("#machineCategory").value,
-            location: $("#machineLocation").value.trim(),
+            const payload = {
+                ownerName: $("#ownerName").value.trim(),
+                ownerPhone: $("#ownerPhone").value.trim(),
 
-            price: Number($("#machinePrice").value),
-            rateType: $("#rateType").value,
+                title: $("#machineTitle").value.trim(),
+                category: $("#machineCategory").value,
+                location: $("#machineLocation").value.trim(),
 
-            model: $("#machineModel").value.trim(),
-            operator: $("#machineOperator").value,
-            transport: $("#machineTransport").value,
+                price: Number($("#machinePrice").value),
+                rateType: $("#rateType").value,
 
-            imageUrl: $("#machineImage").value.trim(),
-            description: $("#machineDescription").value.trim(),
+                model: $("#machineModel").value.trim(),
+                operator: $("#machineOperator").value,
+                transport: $("#machineTransport").value,
 
-            phoneConsent: $("#phoneConsent").checked
-        };
+                imageUrl: $("#machineImage").value.trim(),
+                description: $("#machineDescription").value.trim(),
 
-        try {
-            const response = await fetch(
-                "/api/machines",
-                {
-                    method: "POST",
+                phoneConsent: $("#phoneConsent").checked
+            };
 
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
+            try {
+                const response = await fetch(
+                    "/api/machines",
+                    {
+                        method: "POST",
 
-                    body: JSON.stringify(payload)
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error ||
+                        "Listing submission failed."
+                    );
                 }
-            );
 
-            const data = await response.json();
+                if (
+                    !data.listingId ||
+                    !data.ownerManageToken
+                ) {
+                    throw new Error(
+                        "Listing submitted, but the management link could not be generated. Please contact the administrator."
+                    );
+                }
 
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Listing submission failed."
+                const manageLink =
+                    window.location.origin +
+                    "/manage.html#" +
+                    encodeURIComponent(data.listingId) +
+                    "." +
+                    encodeURIComponent(data.ownerManageToken);
+
+                window.prompt(
+                    "Listing submitted successfully!\n\n" +
+                    "Your listing will appear after admin approval.\n\n" +
+                    "IMPORTANT: Save this private Manage Listing link.\n" +
+                    "Anyone with this link can manage your listing.\n\n" +
+                    "Copy and save this link:",
+                    manageLink
                 );
-            }
 
-            /* =====================================
-               CREATE OWNER MANAGEMENT LINK
-            ===================================== */
-
-            if (
-                !data.listingId ||
-                !data.ownerManageToken
-            ) {
-                throw new Error(
-                    "Listing submitted, but the management link could not be generated. Please contact the administrator."
+                showToast(
+                    "Listing submitted successfully. Save your Manage Listing link."
                 );
+
+                listingForm.reset();
+
+                closeListingModal();
+
+            } catch (error) {
+                showToast(
+                    error.message ||
+                    "Unable to submit listing. Please try again."
+                );
+
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Listing";
             }
-
-            const manageLink =
-                window.location.origin +
-                "/manage.html#" +
-                encodeURIComponent(data.listingId) +
-                "." +
-                encodeURIComponent(data.ownerManageToken);
-
-            /* =====================================
-               SHOW OWNER MANAGEMENT LINK
-            ===================================== */
-
-            window.prompt(
-                "Listing submitted successfully!\n\n" +
-                "Your listing will appear after admin approval.\n\n" +
-                "IMPORTANT: Save this private Manage Listing link.\n" +
-                "Anyone with this link can manage your listing.\n\n" +
-                "Copy and save this link:",
-                manageLink
-            );
-
-            showToast(
-                "Listing submitted successfully. Save your Manage Listing link."
-            );
-
-            $("#listingForm").reset();
-
-            closeListingModal();
-
-        } catch (error) {
-            showToast(
-                error.message ||
-                "Unable to submit listing. Please try again."
-            );
-
-        } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "Submit Listing";
         }
-
-    }
-);
+    );
+}
 
 /* =====================================
    FOOTER YEAR
 ===================================== */
 
-$("#year").textContent =
-    new Date().getFullYear();
+const yearElement = $("#year");
+
+if (yearElement) {
+    yearElement.textContent =
+        new Date().getFullYear();
+}
 
 /* =====================================
    INITIAL LOAD

@@ -5,6 +5,7 @@ const dotenv = require("dotenv");
 const fs = require("fs/promises");
 const path = require("path");
 const crypto = require("crypto");
+const { createClient } = require("@supabase/supabase-js");
 
 dotenv.config();
 
@@ -16,6 +17,31 @@ const BASE_DIR = __dirname;
 const PUBLIC_DIR = path.join(BASE_DIR, "public");
 const DATA_DIR = path.join(BASE_DIR, "data");
 const LISTINGS_FILE = path.join(DATA_DIR, "listings.json");
+
+/* =====================================
+   SUPABASE CONFIGURATION
+===================================== */
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseServiceKey) {
+    throw new Error(
+        "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required."
+    );
+}
+
+const supabase = createClient(
+    supabaseUrl,
+    supabaseServiceKey,
+    {
+        auth: {
+            persistSession: false,
+            autoRefreshToken: false
+        }
+    }
+);
 
 const allowedCategories = [
     "construction",
@@ -112,54 +138,148 @@ const adminLoginLimiter = rateLimit({
 app.use("/api", apiLimiter);
 
 /* =====================================
-   DATABASE FILE
+   SUPABASE DATABASE
 ===================================== */
 
 async function initializeDatabase() {
-    await fs.mkdir(DATA_DIR, {
-        recursive: true
-    });
+    const { error } = await supabase
+        .from("machines")
+        .select("id")
+        .limit(1);
 
-    try {
-        await fs.access(LISTINGS_FILE);
-    } catch {
-        await fs.writeFile(
-            LISTINGS_FILE,
-            JSON.stringify([], null, 2),
-            "utf8"
+    if (error) {
+        throw new Error(
+            "Supabase connection failed: " + error.message
         );
     }
+
+    console.log("Supabase database connected.");
 }
+
+/* =====================================
+   DATABASE ROW TO LISTING
+===================================== */
+
+function databaseRowToListing(row) {
+    return {
+        id: row.id,
+
+        title: row.title,
+        category: row.category,
+        location: row.location,
+        price: Number(row.price),
+
+        rateType: row.rate_type,
+
+        description: row.description || "",
+        model: row.model || "",
+        operator: row.operator || "On request",
+        transport: row.transport || "On request",
+
+        imageUrl: row.image_url || "",
+
+        ownerName: row.owner_name,
+        ownerPhone: row.owner_phone,
+
+        ownerManageTokenHash:
+            row.owner_manage_token_hash || null,
+
+        status: row.status,
+
+        createdAt: row.created_at,
+        updatedAt: row.updated_at
+    };
+}
+
+/* =====================================
+   LISTING TO DATABASE ROW
+===================================== */
+
+function listingToDatabaseRow(listing) {
+    return {
+        id: listing.id,
+
+        title: listing.title,
+        category: listing.category,
+        location: listing.location,
+        price: Number(listing.price || 0),
+
+        rate_type: listing.rateType || "day",
+
+        description: listing.description || "",
+        model: listing.model || "",
+        operator: listing.operator || "On request",
+        transport: listing.transport || "On request",
+
+        image_url: listing.imageUrl || "",
+
+        owner_name: listing.ownerName,
+        owner_phone: listing.ownerPhone,
+
+        owner_manage_token_hash:
+            listing.ownerManageTokenHash || null,
+
+        status: listing.status,
+
+        created_at:
+            listing.createdAt || new Date().toISOString(),
+
+        updated_at:
+            listing.updatedAt || new Date().toISOString()
+    };
+}
+
+/* =====================================
+   READ LISTINGS
+===================================== */
 
 async function readListings() {
-    const content = await fs.readFile(
-        LISTINGS_FILE,
-        "utf8"
-    );
+    const { data, error } = await supabase
+        .from("machines")
+        .select("*");
 
-    const data = JSON.parse(content);
-
-    if (!Array.isArray(data)) {
-        throw new Error("Invalid listings database.");
+    if (error) {
+        throw new Error(
+            "Failed to read listings: " + error.message
+        );
     }
 
-    return data;
+    if (!Array.isArray(data)) {
+        throw new Error(
+            "Invalid listings response from Supabase."
+        );
+    }
+
+    return data.map(databaseRowToListing);
 }
 
+/* =====================================
+   SAVE LISTINGS
+===================================== */
+
 async function saveListings(listings) {
-    const temporaryFile =
-        LISTINGS_FILE + "." + process.pid + ".tmp";
+    if (!Array.isArray(listings)) {
+        throw new Error(
+            "Listings must be an array."
+        );
+    }
 
-    await fs.writeFile(
-        temporaryFile,
-        JSON.stringify(listings, null, 2),
-        "utf8"
+    const rows = listings.map(
+        listingToDatabaseRow
     );
 
-    await fs.rename(
-        temporaryFile,
-        LISTINGS_FILE
+    const { error } = await supabase.rpc(
+        "replace_machine_listings",
+        {
+            payload: rows
+        }
     );
+
+    if (error) {
+        throw new Error(
+            "Failed to save listings: " + error.message
+        );
+    }
 }
 
 /* =====================================
@@ -430,11 +550,6 @@ app.get(
         try {
             const listings = await readListings();
 
-            /*
-               Only active machines are visible
-               on the public website.
-            */
-
             let machines = listings.filter(
                 item => item.status === "active"
             );
@@ -491,11 +606,6 @@ app.get(
             });
 
             machines = machines.slice(0, 100);
-
-            /*
-               Never expose owner management hashes
-               through the public machine API.
-            */
 
             const safeMachines = machines.map(
                 removeOwnerSecret
@@ -629,11 +739,6 @@ app.post(
 
             const listings = await readListings();
 
-            /*
-               Generate owner key only once,
-               when a listing is submitted.
-            */
-
             const ownerManageToken =
                 createOwnerToken();
 
@@ -665,7 +770,8 @@ app.post(
 
                 status: "pending",
 
-                createdAt: new Date().toISOString()
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
             };
 
             listings.push(newListing);
@@ -676,12 +782,6 @@ app.post(
                 success: true,
                 message: "Listing submitted for admin approval.",
                 listingId: newListing.id,
-
-                /*
-                   Plain key is returned only once.
-                   It is not saved in the database.
-                */
-
                 ownerManageToken
             });
 
@@ -721,11 +821,6 @@ app.patch(
         try {
             const body = req.body || {};
             const listing = req.ownerListing;
-
-            /*
-               Owner cannot edit rejected listings.
-               Contact admin for rejected listings.
-            */
 
             if (listing.status === "rejected") {
                 return res.status(403).json({
@@ -830,12 +925,6 @@ app.patch(
                 });
             }
 
-            /*
-               Update only permitted fields.
-               Never accept owner-supplied status
-               or owner token hash.
-            */
-
             listing.title = title;
             listing.category = category;
             listing.location = location;
@@ -853,11 +942,6 @@ app.patch(
 
             listing.ownerName = ownerName;
             listing.ownerPhone = ownerPhone;
-
-            /*
-               Edited listing requires admin review.
-               Owner cannot activate it directly.
-            */
 
             listing.status = "pending";
 
@@ -993,10 +1077,6 @@ app.get(
                 return new Date(b.createdAt) -
                     new Date(a.createdAt);
             });
-
-            /*
-               Admin does not need owner token hashes.
-            */
 
             const safeResult = result.map(
                 removeOwnerSecret

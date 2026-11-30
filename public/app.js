@@ -624,8 +624,41 @@ $("#listingForm").addEventListener(
                 );
             }
 
+            /* =====================================
+               CREATE OWNER MANAGEMENT LINK
+            ===================================== */
+
+            if (
+                !data.listingId ||
+                !data.ownerManageToken
+            ) {
+                throw new Error(
+                    "Listing submitted, but the management link could not be generated. Please contact the administrator."
+                );
+            }
+
+            const manageLink =
+                window.location.origin +
+                "/manage.html#" +
+                encodeURIComponent(data.listingId) +
+                "." +
+                encodeURIComponent(data.ownerManageToken);
+
+            /* =====================================
+               SHOW OWNER MANAGEMENT LINK
+            ===================================== */
+
+            window.prompt(
+                "Listing submitted successfully!\n\n" +
+                "Your listing will appear after admin approval.\n\n" +
+                "IMPORTANT: Save this private Manage Listing link.\n" +
+                "Anyone with this link can manage your listing.\n\n" +
+                "Copy and save this link:",
+                manageLink
+            );
+
             showToast(
-                "Listing submitted successfully. It will appear after admin approval."
+                "Listing submitted successfully. Save your Manage Listing link."
             );
 
             $("#listingForm").reset();

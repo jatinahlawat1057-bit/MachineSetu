@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Manage Machine Listing | MachineSetu</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="manage.css">
+</head>
+
+<body>
+
+    <header class="manage-header">
+        <a href="/" class="manage-logo">
+            Machine<span>Setu</span>
+        </a>
+
+        <a href="/" class="back-home">
+            Back to Home
+        </a>
+    </header>
+
+    <main class="manage-container">
+
+        <section class="manage-card">
+
+            <div class="manage-heading">
+                <span class="manage-label">
+                    OWNER DASHBOARD
+                </span>
+
+                <h1>Manage Your Machine</h1>
+
+                <p>
+                    Update your machine details or deactivate
+                    your listing whenever you need.
+                </p>
+            </div>
+
+            <div id="manageMessage" class="manage-message">
+                Loading your listing...
+            </div>
+
+            <form id="manageForm" hidden>
+
+                <div class="manage-form-grid">
+
+                    <div class="manage-field">
+                        <label for="title">
+                            Machine Title
+                        </label>
+
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            required
+                            maxlength="100"
+                        >
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="category">
+                            Category
+                        </label>
+
+                        <select
+                            id="category"
+                            name="category"
+                            required
+                        >
+                            <option value="construction">
+                                Construction
+                            </option>
+
+                            <option value="handling">
+                                Material Handling
+                            </option>
+
+                            <option value="industrial">
+                                Industrial
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="model">
+                            Machine Model
+                        </label>
+
+                        <input
+                            type="text"
+                            id="model"
+                            name="model"
+                            maxlength="100"
+                        >
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="location">
+                            Location
+                        </label>
+
+                        <input
+                            type="text"
+                            id="location"
+                            name="location"
+                            required
+                            maxlength="100"
+                        >
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="price">
+                            Price
+                        </label>
+
+                        <input
+                            type="number"
+                            id="price"
+                            name="price"
+                            required
+                            min="1"
+                        >
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="rateType">
+                            Rate Type
+                        </label>
+
+                        <select
+                            id="rateType"
+                            name="rateType"
+                            required
+                        >
+                            <option value="hour">
+                                Per Hour
+                            </option>
+
+                            <option value="day">
+                                Per Day
+                            </option>
+
+                            <option value="month">
+                                Per Month
+                            </option>
+
+                            <option value="project">
+                                Per Project
+                            </option>
+
+                            <option value="fixed">
+                                Fixed Price
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="operator">
+                            Operator Available
+                        </label>
+
+                        <select
+                            id="operator"
+                            name="operator"
+                        >
+                            <option value="yes">
+                                Yes
+                            </option>
+
+                            <option value="no">
+                                No
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="transport">
+                            Transportation Available
+                        </label>
+
+                        <select
+                            id="transport"
+                            name="transport"
+                        >
+                            <option value="yes">
+                                Yes
+                            </option>
+
+                            <option value="no">
+                                No
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="manage-field manage-full">
+                        <label for="imageUrl">
+                            Machine Image URL
+                        </label>
+
+                        <input
+                            type="url"
+                            id="imageUrl"
+                            name="imageUrl"
+                            maxlength="1000"
+                            placeholder="https://example.com/machine.jpg"
+                        >
+                    </div>
+
+                    <div class="manage-field manage-full">
+                        <label for="description">
+                            Description
+                        </label>
+
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows="5"
+                            maxlength="2000"
+                        ></textarea>
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="ownerName">
+                            Owner Name
+                        </label>
+
+                        <input
+                            type="text"
+                            id="ownerName"
+                            name="ownerName"
+                            required
+                            maxlength="100"
+                        >
+                    </div>
+
+                    <div class="manage-field">
+                        <label for="ownerPhone">
+                            Owner Phone
+                        </label>
+
+                        <input
+                            type="tel"
+                            id="ownerPhone"
+                            name="ownerPhone"
+                            required
+                            maxlength="20"
+                        >
+                    </div>
+
+                </div>
+
+                <div class="manage-actions">
+
+                    <button
+                        type="submit"
+                        id="saveListingBtn"
+                        class="manage-save-btn"
+                    >
+                        Save Changes
+                    </button>
+
+                    <button
+                        type="button"
+                        id="deactivateListingBtn"
+                        class="manage-deactivate-btn"
+                    >
+                        Deactivate Listing
+                    </button>
+
+                </div>
+
+                <p class="manage-note">
+                    Changes may require admin approval before
+                    your listing appears publicly again.
+                </p>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <script src="manage.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Manage Listing | MachineSetu</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        body {
+            background: #f5f7fb;
+            color: #1f2937;
+        }
+
+        .manage-container {
+            max-width: 760px;
+            margin: 40px auto;
+            padding: 24px;
+        }
+
+        .manage-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.07);
+        }
+
+        .manage-title {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .manage-description {
+            color: #6b7280;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .manage-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .manage-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .manage-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .manage-field label {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .manage-field input,
+        .manage-field select,
+        .manage-field textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #d1d5db;
+            border-radius: 9px;
+            padding: 12px;
+            font: inherit;
+            background: #fff;
+        }
+
+        .manage-field textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .manage-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .manage-button {
+            border: 0;
+            border-radius: 9px;
+            padding: 13px 20px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .manage-button.primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .manage-button.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .manage-button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .manage-status {
+            padding: 14px;
+            border-radius: 9px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .manage-status.success {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .manage-status.error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .manage-status.info {
+            display: block;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .listing-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 30px;
+            background: #e5e7eb;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-transform: capitalize;
+        }
+
+        @media (max-width: 600px) {
+            .manage-container {
+                margin: 15px auto;
+                padding: 12px;
+            }
+
+            .manage-card {
+                padding: 20px;
+            }
+
+            .manage-form {
+                grid-template-columns: 1fr;
+            }
+
+            .manage-field.full,
+            .manage-actions {
+                grid-column: auto;
+            }
+
+            .manage-title {
+                font-size: 24px;
+            }
+
+            .manage-button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="manage-container">
+
+        <section class="manage-card">
+
+            <h1 class="manage-title">
+                Manage Your Machine Listing
+            </h1>
+
+            <p class="manage-description">
+                Update your machine details or deactivate
+                your listing. Changes will be reviewed
+                by the MachineSetu administrator.
+            </p>
+
+            <div
+                id="manageStatus"
+                class="manage-status"
+                role="status"
+            ></div>
+
+            <div
+                id="listingStatus"
+                class="listing-status"
+            >
+                Loading...
+            </div>
+
+            <form
+                id="manageForm"
+                class="manage-form"
+            >
+
+                <div class="manage-field full">
+                    <label for="title">
+                        Machine Name *
+                    </label>
+
+                    <input
+                        id="title"
+                        name="title"
+                        type="text"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div class="manage-field">
+                    <label for="category">
+                        Category *
+                    </label>
+
+                    <select
+                        id="category"
+                        name="category"
+                        required
+                    >
+                        <option value="construction">
+                            Construction
+                        </option>
+
+                        <option value="handling">
+                            Material Handling
+                        </option>
+
+                        <option value="industrial">
+                            Industrial
+                        </option>
+                    </select>
+                </div>
+
+                <div class="manage-field">
+                    <label for="model">
+                        Model
+                    </label>
+
+                    <input
+                        id="model"
+                        name="model"
+                        type="text"
+                        maxlength="100"
+                    >
+                </div>
+
+                <div class="manage-field">
+                    <label for="location">
+                        Location *
+                    </label>
+
+                    <input
+                        id="location"
+                        name="location"
+                        type="text"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div class="manage-field">
+                    <label for="price">
+                        Rental Price *
+                    </label>
+
+                    <input
+                        id="price"
+                        name="price"
+                        type="number"
+                        min="1"
+                        max="10000000"
+                        required
+                    >
+                </div>
+
+                <div class="manage-field">
+                    <label for="rateType">
+                        Rental Rate *
+                    </label>
+
+                    <select
+                        id="rateType"
+                        name="rateType"
+                        required
+                    >
+                        <option value="day">
+                            Per Day
+                        </option>
+
+                        <option value="week">
+                            Per Week
+                        </option>
+
+                        <option value="month">
+                            Per Month
+                        </option>
+                    </select>
+                </div>
+
+                <div class="manage-field">
+                    <label for="operator">
+                        Operator Available
+                    </label>
+
+                    <select
+                        id="operator"
+                        name="operator"
+                    >
+                        <option value="">
+                            Not specified
+                        </option>
+
+                        <option value="yes">
+                            Yes
+                        </option>
+
+                        <option value="no">
+                            No
+                        </option>
+                    </select>
+                </div>
+
+                <div class="manage-field">
+                    <label for="transport">
+                        Transport
+                    </label>
+
+                    <select
+                        id="transport"
+                        name="transport"
+                    >
+                        <option value="">
+                            Not specified
+                        </option>
+
+                        <option value="available">
+                            Available
+        </option>
+
+                        <option value="not_available">
+                            Not available
+                        </option>
+                    </select>
+                </div>
+
+                <div class="manage-field full">
+                    <label for="imageUrl">
+                        Machine Image URL
+                    </label>
+
+                    <input
+                        id="imageUrl"
+                        name="imageUrl"
+                        type="url"
+                        maxlength="500"
+                        placeholder="https://example.com/machine.jpg"
+                    >
+                </div>
+
+                <div class="manage-field full">
+                    <label for="description">
+                        Description
+                    </label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        maxlength="1000"
+                    ></textarea>
+                </div>
+
+                <div class="manage-field">
+                    <label for="ownerName">
+                        Owner Name *
+                    </label>
+
+                    <input
+                        id="ownerName"
+                        name="ownerName"
+                        type="text"
+                        maxlength="80"
+                        required
+                    >
+                </div>
+
+                <div class="manage-field">
+                    <label for="ownerPhone">
+                        Owner Phone *
+                    </label>
+
+                    <input
+                        id="ownerPhone"
+                        name="ownerPhone"
+                        type="tel"
+                        maxlength="15"
+                        required
+                    >
+                </div>
+
+                <div class="manage-actions">
+
+                    <button
+                        id="saveListingBtn"
+                        class="manage-button primary"
+                        type="submit"
+                    >
+                        Save Changes
+                    </button>
+
+                    <button
+                        id="deactivateListingBtn"
+                        class="manage-button danger"
+                        type="button"
+                    >
+                        Deactivate Listing
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <script src="manage.js"></script>
+
+</body>
+</html>

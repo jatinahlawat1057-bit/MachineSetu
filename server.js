@@ -34,6 +34,10 @@ const adminSessions = new Map();
 
 app.disable("x-powered-by");
 
+/* =====================================
+   SECURITY
+===================================== */
+
 app.use(
     helmet({
         contentSecurityPolicy: {
@@ -82,6 +86,16 @@ const listingLimiter = rateLimit({
     legacyHeaders: false,
     message: {
         error: "Too many listing submissions. Please try again later."
+    }
+});
+
+const ownerLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        error: "Too many owner requests. Please try again later."
     }
 });
 
@@ -231,6 +245,66 @@ function createAdminToken() {
     return crypto.randomBytes(32).toString("hex");
 }
 
+/* =====================================
+   OWNER TOKEN HELPERS
+===================================== */
+
+function createOwnerToken() {
+    return crypto.randomBytes(32).toString("hex");
+}
+
+function hashOwnerToken(token) {
+    return crypto
+        .createHash("sha256")
+        .update(String(token))
+        .digest("hex");
+}
+
+function safeTokenCompare(inputHash, storedHash) {
+    if (
+        typeof inputHash !== "string" ||
+        typeof storedHash !== "string"
+    ) {
+        return false;
+    }
+
+    const inputBuffer = Buffer.from(
+        inputHash,
+        "hex"
+    );
+
+    const storedBuffer = Buffer.from(
+        storedHash,
+        "hex"
+    );
+
+    if (
+        inputBuffer.length !== storedBuffer.length ||
+        inputBuffer.length !== 32
+    ) {
+        return false;
+    }
+
+    return crypto.timingSafeEqual(
+        inputBuffer,
+        storedBuffer
+    );
+}
+
+function removeOwnerSecret(listing) {
+    const safeListing = {
+        ...listing
+    };
+
+    delete safeListing.ownerManageTokenHash;
+
+    return safeListing;
+}
+
+/* =====================================
+   ADMIN AUTHENTICATION
+===================================== */
+
 function requireAdmin(req, res, next) {
     const authorization =
         req.headers.authorization || "";
@@ -262,6 +336,76 @@ function requireAdmin(req, res, next) {
 }
 
 /* =====================================
+   OWNER AUTHENTICATION
+===================================== */
+
+async function requireListingOwner(
+    req,
+    res,
+    next
+) {
+    try {
+        const listingId = cleanText(
+            req.params.id,
+            100
+        );
+
+        const authorization =
+            req.headers.authorization || "";
+
+        const token = authorization.startsWith("Bearer ")
+            ? authorization.slice(7)
+            : "";
+
+        if (!token || token.length !== 64) {
+            return res.status(401).json({
+                error: "Owner management key is required."
+            });
+        }
+
+        const listings = await readListings();
+
+        const listing = listings.find(
+            item => item.id === listingId
+        );
+
+        if (!listing) {
+            return res.status(404).json({
+                error: "Listing not found."
+            });
+        }
+
+        if (!listing.ownerManageTokenHash) {
+            return res.status(403).json({
+                error: "Owner management is not available for this older listing."
+            });
+        }
+
+        const tokenHash = hashOwnerToken(token);
+
+        const validToken = safeTokenCompare(
+            tokenHash,
+            listing.ownerManageTokenHash
+        );
+
+        if (!validToken) {
+            return res.status(403).json({
+                error: "Invalid owner management key."
+            });
+        }
+
+        req.ownerListing = listing;
+        req.ownerListings = listings;
+        req.ownerToken = token;
+
+        next();
+
+    } catch (error) {
+        next(error);
+    }
+}
+
+/* =====================================
    STATUS
 ===================================== */
 
@@ -270,8 +414,9 @@ app.get("/api/status", (req, res) => {
         success: true,
         company: "MachineSetu",
         product: "Industrial Machinery Rental Marketplace",
-        version: "1.0.0",
-        status: "running"
+        version: "1.1.0",
+        status: "running",
+        ownerManagement: true
     });
 });
 
@@ -347,10 +492,19 @@ app.get(
 
             machines = machines.slice(0, 100);
 
+            /*
+               Never expose owner management hashes
+               through the public machine API.
+            */
+
+            const safeMachines = machines.map(
+                removeOwnerSecret
+            );
+
             res.json({
                 success: true,
-                count: machines.length,
-                items: machines
+                count: safeMachines.length,
+                items: safeMachines
             });
 
         } catch (error) {
@@ -475,6 +629,17 @@ app.post(
 
             const listings = await readListings();
 
+            /*
+               Generate owner key only once,
+               when a listing is submitted.
+            */
+
+            const ownerManageToken =
+                createOwnerToken();
+
+            const ownerManageTokenHash =
+                hashOwnerToken(ownerManageToken);
+
             const newListing = {
                 id: crypto.randomUUID(),
 
@@ -496,6 +661,8 @@ app.post(
                 ownerName,
                 ownerPhone,
 
+                ownerManageTokenHash,
+
                 status: "pending",
 
                 createdAt: new Date().toISOString()
@@ -508,7 +675,241 @@ app.post(
             res.status(201).json({
                 success: true,
                 message: "Listing submitted for admin approval.",
-                listingId: newListing.id
+                listingId: newListing.id,
+
+                /*
+                   Plain key is returned only once.
+                   It is not saved in the database.
+                */
+
+                ownerManageToken
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
+/* =====================================
+   OWNER: GET OWN LISTING
+===================================== */
+
+app.get(
+    "/api/owner/listings/:id",
+    ownerLimiter,
+    requireListingOwner,
+    (req, res) => {
+        res.json({
+            success: true,
+            item: removeOwnerSecret(
+                req.ownerListing
+            )
+        });
+    }
+);
+
+/* =====================================
+   OWNER: EDIT OWN LISTING
+===================================== */
+
+app.patch(
+    "/api/owner/listings/:id",
+    ownerLimiter,
+    requireListingOwner,
+    async (req, res, next) => {
+        try {
+            const body = req.body || {};
+            const listing = req.ownerListing;
+
+            /*
+               Owner cannot edit rejected listings.
+               Contact admin for rejected listings.
+            */
+
+            if (listing.status === "rejected") {
+                return res.status(403).json({
+                    error: "This listing was rejected. Please contact the administrator."
+                });
+            }
+
+            const title = cleanText(
+                body.title,
+                100
+            );
+
+            const category = cleanText(
+                body.category,
+                50
+            ).toLowerCase();
+
+            const location = cleanText(
+                body.location,
+                100
+            );
+
+            const ownerName = cleanText(
+                body.ownerName,
+                80
+            );
+
+            const ownerPhone = normalizePhone(
+                body.ownerPhone
+            );
+
+            const price = Number(body.price);
+
+            const rateType = cleanText(
+                body.rateType,
+                20
+            );
+
+            const description = cleanText(
+                body.description,
+                1000
+            );
+
+            const model = cleanText(
+                body.model,
+                100
+            );
+
+            const operator = cleanText(
+                body.operator,
+                50
+            );
+
+            const transport = cleanText(
+                body.transport,
+                50
+            );
+
+            const imageUrl = safeImageUrl(
+                body.imageUrl
+            );
+
+            if (
+                !title ||
+                !category ||
+                !location ||
+                !ownerName ||
+                !ownerPhone
+            ) {
+                return res.status(400).json({
+                    error: "Please provide all required details."
+                });
+            }
+
+            if (!allowedCategories.includes(category)) {
+                return res.status(400).json({
+                    error: "Invalid machine category."
+                });
+            }
+
+            if (
+                !Number.isFinite(price) ||
+                price <= 0 ||
+                price > 10000000
+            ) {
+                return res.status(400).json({
+                    error: "Please enter a valid rental price."
+                });
+            }
+
+            if (
+                !["day", "week", "month"].includes(rateType)
+            ) {
+                return res.status(400).json({
+                    error: "Invalid rental rate type."
+                });
+            }
+
+            if (imageUrl === null) {
+                return res.status(400).json({
+                    error: "Please enter a valid image URL."
+                });
+            }
+
+            /*
+               Update only permitted fields.
+               Never accept owner-supplied status
+               or owner token hash.
+            */
+
+            listing.title = title;
+            listing.category = category;
+            listing.location = location;
+
+            listing.price = price;
+            listing.rateType = rateType;
+
+            listing.description = description;
+            listing.model = model;
+
+            listing.operator = operator;
+            listing.transport = transport;
+
+            listing.imageUrl = imageUrl;
+
+            listing.ownerName = ownerName;
+            listing.ownerPhone = ownerPhone;
+
+            /*
+               Edited listing requires admin review.
+               Owner cannot activate it directly.
+            */
+
+            listing.status = "pending";
+
+            listing.updatedAt =
+                new Date().toISOString();
+
+            await saveListings(
+                req.ownerListings
+            );
+
+            res.json({
+                success: true,
+                message: "Listing updated and submitted for admin approval.",
+                item: removeOwnerSecret(listing)
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
+/* =====================================
+   OWNER: DEACTIVATE OWN LISTING
+===================================== */
+
+app.post(
+    "/api/owner/listings/:id/deactivate",
+    ownerLimiter,
+    requireListingOwner,
+    async (req, res, next) => {
+        try {
+            const listing = req.ownerListing;
+
+            if (listing.status === "rejected") {
+                return res.status(403).json({
+                    error: "Rejected listing cannot be managed."
+                });
+            }
+
+            listing.status = "inactive";
+
+            listing.updatedAt =
+                new Date().toISOString();
+
+            await saveListings(
+                req.ownerListings
+            );
+
+            res.json({
+                success: true,
+                message: "Your listing has been deactivated."
             });
 
         } catch (error) {
@@ -593,10 +994,18 @@ app.get(
                     new Date(a.createdAt);
             });
 
+            /*
+               Admin does not need owner token hashes.
+            */
+
+            const safeResult = result.map(
+                removeOwnerSecret
+            );
+
             res.json({
                 success: true,
-                count: result.length,
-                items: result
+                count: safeResult.length,
+                items: safeResult
             });
 
         } catch (error) {
@@ -606,8 +1015,7 @@ app.get(
 );
 
 /* =====================================
-   UPDATE LISTING STATUS
-   APPROVE / REJECT / ACTIVATE / DEACTIVATE
+   ADMIN UPDATE LISTING STATUS
 ===================================== */
 
 app.patch(
@@ -624,13 +1032,6 @@ app.patch(
                 req.body.status,
                 20
             );
-
-            /*
-               Allowed status changes:
-               active   = approve or activate
-               inactive = deactivate
-               rejected = reject
-            */
 
             if (
                 status !== "active" &&
@@ -665,13 +1066,9 @@ app.patch(
 
             if (status === "active") {
                 message = "Listing approved or activated.";
-            }
-
-            else if (status === "inactive") {
+            } else if (status === "inactive") {
                 message = "Listing deactivated.";
-            }
-
-            else {
+            } else {
                 message = "Listing rejected.";
             }
 
@@ -695,6 +1092,12 @@ app.use(express.static(PUBLIC_DIR));
 app.get("/admin", (req, res) => {
     res.sendFile(
         path.join(PUBLIC_DIR, "admin.html")
+    );
+});
+
+app.get("/manage", (req, res) => {
+    res.sendFile(
+        path.join(PUBLIC_DIR, "manage.html")
     );
 });
 
@@ -741,6 +1144,7 @@ initializeDatabase()
             console.log("MACHINESETU BACKEND STARTED");
             console.log("Website: http://localhost:" + PORT);
             console.log("Admin:   http://localhost:" + PORT + "/admin");
+            console.log("Manage:  http://localhost:" + PORT + "/manage");
             console.log("API:     http://localhost:" + PORT + "/api/status");
             console.log("----------------------------------");
         });

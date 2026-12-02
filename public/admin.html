@@ -145,6 +145,28 @@
             id="adminMessage"
         ></div>
 
+        <hr class="admin-divider">
+
+        <h2>Deal confirmation &amp; 5% commission</h2>
+        <p>Confirm a deal only after the customer and machine owner have agreed. A fixed 5% commission is recorded as due on confirmation.</p>
+
+        <div id="commissionSummary" class="commission-summary">
+            Loading commission summary...
+        </div>
+
+        <div class="admin-toolbar">
+            <select id="dealStatusFilter">
+                <option value="requested">Pending deal requests</option>
+                <option value="confirmed">Confirmed deals</option>
+                <option value="all">All deals</option>
+                <option value="cancelled">Cancelled deals</option>
+            </select>
+            <button class="btn btn-light" id="refreshDealsBtn">Refresh deals</button>
+        </div>
+
+        <div class="admin-list" id="adminDeals"></div>
+        <div class="admin-message" id="dealAdminMessage"></div>
+
     </section>
 
 </main>

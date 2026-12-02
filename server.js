@@ -792,6 +792,87 @@ app.post(
 );
 
 /* =====================================
+   CUSTOMER: CREATE DEAL REQUEST
+===================================== */
+
+app.post(
+    "/api/deals",
+    ownerLimiter,
+    async (req, res, next) => {
+        try {
+            const body = req.body || {};
+            const machineId = cleanText(body.machineId, 100);
+            const customerName = cleanText(body.customerName, 80);
+            const customerPhone = normalizePhone(body.customerPhone);
+            const rentalUnits = Number(body.rentalUnits);
+
+            if (!machineId || !customerName || !customerPhone) {
+                return res.status(400).json({
+                    error: "Please enter your name and valid phone number."
+                });
+            }
+
+            if (!Number.isInteger(rentalUnits) || rentalUnits < 1 || rentalUnits > 365) {
+                return res.status(400).json({
+                    error: "Rental duration must be between 1 and 365 units."
+                });
+            }
+
+            const listings = await readListings();
+            const machine = listings.find(
+                item => item.id === machineId && item.status === "active"
+            );
+
+            if (!machine) {
+                return res.status(404).json({
+                    error: "This machine is no longer available."
+                });
+            }
+
+            const estimatedAmount = Number(
+                (Number(machine.price) * rentalUnits).toFixed(2)
+            );
+
+            const { data, error } = await supabase
+                .from("machine_deals")
+                .insert({
+                    machine_id: String(machine.id),
+                    machine_title: machine.title,
+                    owner_name: machine.ownerName,
+                    owner_phone: machine.ownerPhone,
+                    customer_name: customerName,
+                    customer_phone: customerPhone,
+                    machine_rate: Number(machine.price),
+                    rate_type: machine.rateType || "day",
+                    rental_units: rentalUnits,
+                    estimated_amount: estimatedAmount,
+                    commission_rate: 0.05,
+                    status: "requested",
+                    commission_status: "due"
+                })
+                .select("id, estimated_amount, rate_type, rental_units")
+                .single();
+
+            if (error) {
+                throw new Error("Unable to save deal request: " + error.message);
+            }
+
+            res.status(201).json({
+                success: true,
+                message: "Deal request received. MachineSetu will confirm the deal details.",
+                dealId: data.id,
+                estimatedAmount: Number(data.estimated_amount),
+                rateType: data.rate_type,
+                rentalUnits: data.rental_units,
+                commissionRate: 5
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
+/* =====================================
    OWNER: GET OWN LISTING
 ===================================== */
 
@@ -1046,6 +1127,208 @@ app.post(
             success: true,
             token
         });
+    }
+);
+
+/* =====================================
+   ADMIN DEALS AND COMMISSION
+===================================== */
+
+app.get(
+    "/api/admin/deals",
+    requireAdmin,
+    async (req, res, next) => {
+        try {
+            const status = cleanText(req.query.status || "requested", 20);
+            let query = supabase
+                .from("machine_deals")
+                .select("*")
+                .order("requested_at", { ascending: false })
+                .limit(500);
+
+            if (["requested", "confirmed", "cancelled"].includes(status)) {
+                query = query.eq("status", status);
+            }
+
+            const { data, error } = await query;
+            if (error) {
+                throw new Error("Unable to load deals: " + error.message);
+            }
+
+            res.json({ success: true, count: data.length, items: data });
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
+app.get(
+    "/api/admin/commission-summary",
+    requireAdmin,
+    async (req, res, next) => {
+        try {
+            const { data, error } = await supabase
+                .from("machine_deals")
+                .select("confirmed_amount, commission_amount, commission_status")
+                .eq("status", "confirmed");
+
+            if (error) {
+                throw new Error("Unable to load commission summary: " + error.message);
+            }
+
+            const summary = (data || []).reduce((total, deal) => {
+                total.confirmedDeals += 1;
+                total.dealValue += Number(deal.confirmed_amount || 0);
+                total.commissionEarned += Number(deal.commission_amount || 0);
+                if (deal.commission_status === "paid") {
+                    total.commissionPaid += Number(deal.commission_amount || 0);
+                } else {
+                    total.commissionDue += Number(deal.commission_amount || 0);
+                }
+                return total;
+            }, {
+                confirmedDeals: 0,
+                dealValue: 0,
+                commissionEarned: 0,
+                commissionPaid: 0,
+                commissionDue: 0
+            });
+
+            Object.keys(summary).forEach(key => {
+                if (key !== "confirmedDeals") {
+                    summary[key] = Number(summary[key].toFixed(2));
+                }
+            });
+
+            res.json({ success: true, commissionRate: 5, summary });
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
+app.patch(
+    "/api/admin/deals/:id",
+    requireAdmin,
+    async (req, res, next) => {
+        try {
+            const dealId = cleanText(req.params.id, 100);
+            const status = cleanText(req.body.status, 20);
+            const adminNote = cleanText(req.body.adminNote || "", 500);
+
+            if (status === "confirmed") {
+                if (req.body.ownerCommissionAccepted !== true) {
+                    return res.status(400).json({
+                        error: "Confirm that the machine owner has explicitly accepted the 5% commission before confirming this deal."
+                    });
+                }
+
+                const confirmedAmount = Number(req.body.confirmedAmount);
+                if (!Number.isFinite(confirmedAmount) || confirmedAmount <= 0 || confirmedAmount > 100000000) {
+                    return res.status(400).json({
+                        error: "Enter the final agreed deal amount to confirm this deal."
+                    });
+                }
+
+                const commissionAmount = Number((confirmedAmount * 0.05).toFixed(2));
+                const { data, error } = await supabase
+                    .from("machine_deals")
+                    .update({
+                        status: "confirmed",
+                        confirmed_amount: confirmedAmount,
+                        owner_commission_accepted: true,
+                        commission_rate: 0.05,
+                        commission_amount: commissionAmount,
+                        commission_status: "due",
+                        confirmed_at: new Date().toISOString(),
+                        admin_note: adminNote || null
+                    })
+                    .eq("id", dealId)
+                    .eq("status", "requested")
+                    .select("id, confirmed_amount, commission_amount, commission_status")
+                    .maybeSingle();
+
+                if (error) {
+                    throw new Error("Unable to confirm deal: " + error.message);
+                }
+                if (!data) {
+                    return res.status(409).json({
+                        error: "Deal was already processed or does not exist."
+                    });
+                }
+
+                return res.json({
+                    success: true,
+                    message: "Deal confirmed. 5% commission has been added to the amount due.",
+                    deal: data
+                });
+            }
+
+            if (status === "cancelled") {
+                const { data, error } = await supabase
+                    .from("machine_deals")
+                    .update({ status: "cancelled", admin_note: adminNote || null })
+                    .eq("id", dealId)
+                    .eq("status", "requested")
+                    .select("id")
+                    .maybeSingle();
+
+                if (error) {
+                    throw new Error("Unable to cancel deal: " + error.message);
+                }
+                if (!data) {
+                    return res.status(409).json({
+                        error: "Deal was already processed or does not exist."
+                    });
+                }
+
+                return res.json({ success: true, message: "Deal request cancelled." });
+            }
+
+            return res.status(400).json({
+                error: "Status must be confirmed or cancelled."
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
+app.patch(
+    "/api/admin/deals/:id/commission",
+    requireAdmin,
+    async (req, res, next) => {
+        try {
+            const dealId = cleanText(req.params.id, 100);
+            const { data, error } = await supabase
+                .from("machine_deals")
+                .update({
+                    commission_status: "paid",
+                    commission_paid_at: new Date().toISOString()
+                })
+                .eq("id", dealId)
+                .eq("status", "confirmed")
+                .eq("commission_status", "due")
+                .select("id, commission_amount, commission_status, commission_paid_at")
+                .maybeSingle();
+
+            if (error) {
+                throw new Error("Unable to mark commission paid: " + error.message);
+            }
+            if (!data) {
+                return res.status(409).json({
+                    error: "Commission is already paid or the deal is not confirmed."
+                });
+            }
+
+            res.json({
+                success: true,
+                message: "Commission marked as received. Only use this after payment is actually collected.",
+                deal: data
+            });
+        } catch (error) {
+            next(error);
+        }
     }
 );
 

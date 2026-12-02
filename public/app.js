@@ -342,7 +342,7 @@ function renderMachines() {
    CONTACT MACHINE OWNER
 ===================================== */
 
-function contactMachineOwner(machineId) {
+async function contactMachineOwner(machineId) {
     const machine = machines.find(item => {
         return String(item.id) === String(machineId);
     });
@@ -352,44 +352,76 @@ function contactMachineOwner(machineId) {
         return;
     }
 
-    if (!machine.ownerPhone) {
-        showToast(
-            "Owner contact is not available for this listing."
-        );
+    const customerName = window.prompt("Your name:");
+    if (customerName === null || !customerName.trim()) return;
 
+    const customerPhoneInput = window.prompt("Your 10-digit mobile number:");
+    if (customerPhoneInput === null) return;
+    let customerPhone = customerPhoneInput.replace(/\D/g, "");
+    if (customerPhone.length === 12 && customerPhone.startsWith("91")) {
+        customerPhone = customerPhone.slice(2);
+    }
+    if (!/^[6-9]\d{9}$/.test(customerPhone)) {
+        showToast("Please enter a valid 10-digit Indian mobile number.");
         return;
     }
 
-    const phone = String(machine.ownerPhone)
-        .replace(/\D/g, "");
-
-    if (!phone) {
-        showToast(
-            "Owner phone number is invalid."
-        );
-
+    const unitsInput = window.prompt(
+        "Rental duration in " + (machine.rateType || "day") + " units:",
+        "1"
+    );
+    if (unitsInput === null) return;
+    const rentalUnits = Number(unitsInput);
+    if (!Number.isInteger(rentalUnits) || rentalUnits < 1 || rentalUnits > 365) {
+        showToast("Please enter 1 to 365 rental units.");
         return;
     }
 
-    const message = encodeURIComponent(
-        "Hello, I found your " +
-        machine.title +
-        " listing on MachineSetu. " +
-        "I am interested in renting this machine. " +
-        "Please share availability and rental terms."
-    );
+    try {
+        const response = await fetch("/api/deals", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify({
+                machineId: String(machine.id),
+                customerName: customerName.trim(),
+                customerPhone,
+                rentalUnits
+            })
+        });
 
-    const whatsappURL =
-        "https://wa.me/" +
-        phone +
-        "?text=" +
-        message;
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Could not submit deal request.");
+        }
 
-    window.open(
-        whatsappURL,
-        "_blank",
-        "noopener,noreferrer"
-    );
+        showToast(
+            "Deal request #" + data.dealId +
+            " recorded. Machine owner pays 5% commission on the final confirmed deal amount."
+        );
+
+        const ownerPhone = String(machine.ownerPhone || "").replace(/\D/g, "");
+        if (ownerPhone) {
+            const whatsappPhone = ownerPhone.length === 10 ? "91" + ownerPhone : ownerPhone;
+            const message = encodeURIComponent(
+                "Hi, I submitted MachineSetu deal request " + data.dealId +
+                " for " + machine.title + ". My name is " + customerName.trim() +
+                ". Rental duration: " + rentalUnits + " " + (machine.rateType || "day") +
+                " unit(s). Estimated amount: ₹" + Number(data.estimatedAmount).toLocaleString("en-IN") +
+                ". Please confirm availability and final terms."
+            );
+
+            window.open(
+                "https://wa.me/" + whatsappPhone + "?text=" + message,
+                "_blank",
+                "noopener,noreferrer"
+            );
+        }
+    } catch (error) {
+        showToast(error.message || "Unable to submit deal request.");
+    }
 }
 
 /* =====================================

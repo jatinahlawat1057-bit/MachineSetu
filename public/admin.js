@@ -5,6 +5,7 @@ const $ = selector => {
 const loginPanel = $("#adminLoginPanel");
 const dashboard = $("#adminDashboard");
 const adminListings = $("#adminListings");
+const adminDeals = $("#adminDeals");
 
 let adminToken = sessionStorage.getItem(
     "machinesetu_admin_token"
@@ -120,6 +121,7 @@ $("#adminLoginForm").addEventListener(
             showDashboard();
 
             await loadAdminListings();
+            await loadAdminDeals();
 
         } catch (error) {
             $("#loginMessage").textContent =
@@ -152,6 +154,7 @@ function logoutAdmin() {
     loginPanel.hidden = false;
 
     adminListings.innerHTML = "";
+    if (adminDeals) adminDeals.innerHTML = "";
 
     $("#loginMessage").textContent =
         "Please login again.";
@@ -450,6 +453,153 @@ async function updateListingStatus(
 }
 
 /* =====================================
+   DEALS & COMMISSION
+===================================== */
+
+function money(value) {
+    return "₹" + Number(value || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+async function loadCommissionSummary() {
+    const target = $("#commissionSummary");
+    if (!target) return;
+
+    try {
+        const data = await adminRequest("/api/admin/commission-summary");
+        const s = data.summary || {};
+        target.innerHTML = [
+            ["Confirmed deal value", money(s.dealValue)],
+            ["5% commission earned", money(s.commissionEarned)],
+            ["Commission received", money(s.commissionPaid)],
+            ["Commission outstanding", money(s.commissionDue)]
+        ].map(([label, value]) => `
+            <div class="commission-stat">
+                <span>${escapeHTML(label)}</span>
+                <strong>${escapeHTML(value)}</strong>
+            </div>
+        `).join("");
+    } catch (error) {
+        target.textContent = error.message;
+    }
+}
+
+async function loadAdminDeals() {
+    if (!adminDeals) return;
+    adminDeals.innerHTML = '<div class="loading-card">Loading deal requests...</div>';
+    $("#dealAdminMessage").textContent = "";
+
+    try {
+        const status = $("#dealStatusFilter").value;
+        const data = await adminRequest("/api/admin/deals?status=" + encodeURIComponent(status));
+        renderAdminDeals(data.items || []);
+        await loadCommissionSummary();
+    } catch (error) {
+        $("#dealAdminMessage").textContent = error.message;
+        adminDeals.innerHTML = '<div class="empty-state">Unable to load deal requests. If the database migration has not been run, apply supabase/commission-system.sql in Supabase SQL Editor.</div>';
+    }
+}
+
+function renderAdminDeals(deals) {
+    if (!deals.length) {
+        adminDeals.innerHTML = '<div class="empty-state"><h3>No deal requests</h3><p>New customer requests will appear here.</p></div>';
+        return;
+    }
+
+    adminDeals.innerHTML = deals.map(deal => {
+        const requested = deal.requested_at ? new Date(deal.requested_at).toLocaleString("en-IN") : "—";
+        const confirmed = deal.confirmed_at ? new Date(deal.confirmed_at).toLocaleString("en-IN") : "—";
+        let actions = "";
+
+        if (deal.status === "requested") {
+            actions = `
+                <div class="deal-action-row">
+                    <button class="btn btn-green" data-deal-action="confirm" data-id="${escapeHTML(deal.id)}">Confirm deal &amp; add 5%</button>
+                    <button class="btn btn-red" data-deal-action="cancel" data-id="${escapeHTML(deal.id)}">Cancel request</button>
+                </div>`;
+        } else if (deal.status === "confirmed" && deal.commission_status === "due") {
+            actions = `
+                <div class="deal-action-row">
+                    <button class="btn btn-green" data-deal-action="paid" data-id="${escapeHTML(deal.id)}">Mark commission received</button>
+                </div>
+                <p><small>Only mark received after the 5% commission payment is actually collected.</small></p>`;
+        }
+
+        return `
+            <article class="admin-item">
+                <h3>${escapeHTML(deal.machine_title)}</h3>
+                <span class="deal-status-pill">${escapeHTML(deal.status)}</span>
+                <p><strong>Customer:</strong> ${escapeHTML(deal.customer_name)} · ${escapeHTML(deal.customer_phone)}</p>
+                <p><strong>Machine owner:</strong> ${escapeHTML(deal.owner_name)} · ${escapeHTML(deal.owner_phone)}</p>
+                <p><strong>Rental:</strong> ${escapeHTML(deal.rental_units)} ${escapeHTML(deal.rate_type)} unit(s) at ${money(deal.machine_rate)} / ${escapeHTML(deal.rate_type)}</p>
+                <p><strong>Estimated amount:</strong> ${money(deal.estimated_amount)}</p>
+                ${deal.status === "confirmed" ? `
+                    <p><strong>Final agreed amount:</strong> ${money(deal.confirmed_amount)}</p>
+                    <p><strong>5% commission:</strong> ${money(deal.commission_amount)} · ${escapeHTML(deal.commission_status)}</p>
+                    <p><strong>Confirmed:</strong> ${escapeHTML(confirmed)}</p>
+                ` : ""}
+                <p><strong>Requested:</strong> ${escapeHTML(requested)}</p>
+                ${deal.admin_note ? `<p><strong>Admin note:</strong> ${escapeHTML(deal.admin_note)}</p>` : ""}
+                ${actions}
+            </article>
+        `;
+    }).join("");
+
+    document.querySelectorAll("[data-deal-action]").forEach(button => {
+        button.addEventListener("click", () => processDealAction(button.dataset.id, button.dataset.dealAction));
+    });
+}
+
+async function processDealAction(dealId, action) {
+    try {
+        if (action === "confirm") {
+            const amountText = window.prompt("Enter the final agreed total rental amount (₹). 5% commission is calculated from this amount:");
+            if (amountText === null) return;
+            const amount = Number(amountText);
+            if (!Number.isFinite(amount) || amount <= 0) {
+                alert("Please enter a valid final deal amount.");
+                return;
+            }
+            const confirmText = `Confirm deal amount ₹${amount.toLocaleString("en-IN")}? Your 5% commission will be ₹${(amount * 0.05).toLocaleString("en-IN")}. Confirm only if the customer and owner agreed the deal and the owner explicitly accepted the 5% commission.`;
+            if (!confirm(confirmText)) return;
+
+            const result = await adminRequest("/api/admin/deals/" + encodeURIComponent(dealId), {
+                method: "PATCH",
+                body: JSON.stringify({
+                    status: "confirmed",
+                    confirmedAmount: amount,
+                    ownerCommissionAccepted: true
+                })
+            });
+            $("#dealAdminMessage").textContent = result.message || "Deal confirmed.";
+        } else if (action === "cancel") {
+            if (!confirm("Cancel this deal request?")) return;
+            const result = await adminRequest("/api/admin/deals/" + encodeURIComponent(dealId), {
+                method: "PATCH",
+                body: JSON.stringify({ status: "cancelled" })
+            });
+            $("#dealAdminMessage").textContent = result.message || "Deal cancelled.";
+        } else if (action === "paid") {
+            if (!confirm("Have you actually received the 5% commission payment? Only mark paid if funds have been received.")) return;
+            const result = await adminRequest("/api/admin/deals/" + encodeURIComponent(dealId) + "/commission", {
+                method: "PATCH",
+                body: JSON.stringify({})
+            });
+            $("#dealAdminMessage").textContent = result.message || "Commission marked received.";
+        }
+
+        await loadAdminDeals();
+    } catch (error) {
+        $("#dealAdminMessage").textContent = error.message;
+    }
+}
+
+$("#dealStatusFilter").addEventListener("change", loadAdminDeals);
+$("#refreshDealsBtn").addEventListener("click", loadAdminDeals);
+
+/* =====================================
    FILTER & REFRESH
 ===================================== */
 
@@ -470,4 +620,5 @@ $("#refreshListingsBtn").addEventListener(
 if (adminToken) {
     showDashboard();
     loadAdminListings();
+    loadAdminDeals();
 }

@@ -1185,3 +1185,49 @@ footer a:hover {
     }
 
 }
+/* MachineSetu commission dashboard */
+.admin-divider {
+    border: 0;
+    border-top: 1px solid #e8ecf2;
+    margin: 34px 0 26px;
+}
+.commission-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin: 18px 0 22px;
+}
+.commission-stat {
+    background: #f5f7fa;
+    border: 1px solid #e8ecf2;
+    border-radius: 12px;
+    padding: 16px;
+}
+.commission-stat span {
+    display: block;
+    color: #7b8797;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+.commission-stat strong {
+    display: block;
+    color: #152238;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+.deal-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+.deal-status-pill {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #eaf1ff;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}

@@ -377,6 +377,10 @@ async function contactMachineOwner(machineId) {
         return;
     }
 
+    if (!window.confirm("MachineSetu records a fixed 5% platform commission on the final confirmed deal amount, payable by the machine owner. No booking payment is collected in this request. Continue?")) {
+        return;
+    }
+
     try {
         const response = await fetch("/api/deals", {
             method: "POST",

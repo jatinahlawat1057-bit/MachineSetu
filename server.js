@@ -176,6 +176,37 @@ app.post("/api/auth/google", async (req, res, next) => {
     }
 });
 
+app.post("/api/auth/refresh", async (req, res, next) => {
+    try {
+        const refreshToken = typeof req.body?.refreshToken === "string" ? req.body.refreshToken : "";
+        if (!refreshToken || refreshToken.length > 4096) {
+            return res.status(400).json({ success: false, error: "A valid refresh token is required." });
+        }
+
+        const { data, error } = await supabase.auth.refreshSession({ refresh_token: refreshToken });
+        if (error || !data?.session || !data?.user) {
+            return res.status(401).json({ success: false, error: "Your session expired. Please sign in with Google again." });
+        }
+
+        return res.json({
+            success: true,
+            session: {
+                accessToken: data.session.access_token,
+                refreshToken: data.session.refresh_token,
+                expiresAt: data.session.expires_at
+            },
+            user: {
+                id: data.user.id,
+                email: data.user.email,
+                name: data.user.user_metadata?.full_name || data.user.user_metadata?.name || data.user.email,
+                avatar: data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
 /* =====================================
    SUPABASE DATABASE
 ===================================== */

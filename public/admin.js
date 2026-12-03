@@ -472,7 +472,7 @@ async function loadCommissionSummary() {
         const s = data.summary || {};
         target.innerHTML = [
             ["Confirmed deal value", money(s.dealValue)],
-            ["5% commission earned", money(s.commissionEarned)],
+            ["10% commission earned", money(s.commissionEarned)],
             ["Commission received", money(s.commissionPaid)],
             ["Commission outstanding", money(s.commissionDue)]
         ].map(([label, value]) => `
@@ -516,7 +516,7 @@ function renderAdminDeals(deals) {
         if (deal.status === "requested") {
             actions = `
                 <div class="deal-action-row">
-                    <button class="btn btn-green" data-deal-action="confirm" data-id="${escapeHTML(deal.id)}">Confirm deal &amp; add 5%</button>
+                    <button class="btn btn-green" data-deal-action="confirm" data-id="${escapeHTML(deal.id)}">Confirm deal &amp; add 10%</button>
                     <button class="btn btn-red" data-deal-action="cancel" data-id="${escapeHTML(deal.id)}">Cancel request</button>
                 </div>`;
         } else if (deal.status === "confirmed" && deal.commission_status === "due") {
@@ -524,7 +524,7 @@ function renderAdminDeals(deals) {
                 <div class="deal-action-row">
                     <button class="btn btn-green" data-deal-action="paid" data-id="${escapeHTML(deal.id)}">Mark commission received</button>
                 </div>
-                <p><small>Only mark received after the 5% commission payment is actually collected.</small></p>`;
+                <p><small>Only mark received after the 10% commission payment is actually collected.</small></p>`;
         }
 
         return `
@@ -537,7 +537,7 @@ function renderAdminDeals(deals) {
                 <p><strong>Estimated amount:</strong> ${money(deal.estimated_amount)}</p>
                 ${deal.status === "confirmed" ? `
                     <p><strong>Final agreed amount:</strong> ${money(deal.confirmed_amount)}</p>
-                    <p><strong>5% commission:</strong> ${money(deal.commission_amount)} · ${escapeHTML(deal.commission_status)}</p>
+                    <p><strong>10% commission:</strong> ${money(deal.commission_amount)} · ${escapeHTML(deal.commission_status)}</p>
                     <p><strong>Confirmed:</strong> ${escapeHTML(confirmed)}</p>
                 ` : ""}
                 <p><strong>Requested:</strong> ${escapeHTML(requested)}</p>
@@ -555,14 +555,14 @@ function renderAdminDeals(deals) {
 async function processDealAction(dealId, action) {
     try {
         if (action === "confirm") {
-            const amountText = window.prompt("Enter the final agreed total rental amount (₹). 5% commission is calculated from this amount:");
+            const amountText = window.prompt("Enter the final agreed total rental amount (₹). 10% commission is calculated from this amount:");
             if (amountText === null) return;
             const amount = Number(amountText);
             if (!Number.isFinite(amount) || amount <= 0) {
                 alert("Please enter a valid final deal amount.");
                 return;
             }
-            const confirmText = `Confirm deal amount ₹${amount.toLocaleString("en-IN")}? Your 5% commission will be ₹${(amount * 0.05).toLocaleString("en-IN")}. Confirm only if the customer and owner agreed the deal and the owner explicitly accepted the 5% commission.`;
+            const confirmText = `Confirm deal amount ₹${amount.toLocaleString("en-IN")}? Your 10% commission will be ₹${(amount * 0.10).toLocaleString("en-IN")}. Confirm only if the customer and owner agreed the deal and the owner explicitly accepted the 10% commission.`;
             if (!confirm(confirmText)) return;
 
             const result = await adminRequest("/api/admin/deals/" + encodeURIComponent(dealId), {
@@ -582,7 +582,7 @@ async function processDealAction(dealId, action) {
             });
             $("#dealAdminMessage").textContent = result.message || "Deal cancelled.";
         } else if (action === "paid") {
-            if (!confirm("Have you actually received the 5% commission payment? Only mark paid if funds have been received.")) return;
+            if (!confirm("Have you actually received the 10% commission payment? Only mark paid if funds have been received.")) return;
             const result = await adminRequest("/api/admin/deals/" + encodeURIComponent(dealId) + "/commission", {
                 method: "PATCH",
                 body: JSON.stringify({})

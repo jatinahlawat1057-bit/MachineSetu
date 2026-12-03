@@ -377,7 +377,7 @@ async function contactMachineOwner(machineId) {
         return;
     }
 
-    if (!window.confirm("MachineSetu records a fixed 5% platform commission on the final confirmed deal amount, payable by the machine owner. No booking payment is collected in this request. Continue?")) {
+    if (!window.confirm("MachineSetu records a fixed 10% platform commission on the final confirmed deal amount, payable by the machine owner. No booking payment is collected in this request. Continue?")) {
         return;
     }
 
@@ -403,7 +403,7 @@ async function contactMachineOwner(machineId) {
 
         showToast(
             "Deal request #" + data.dealId +
-            " recorded. Machine owner pays 5% commission on the final confirmed deal amount."
+            " recorded. Machine owner pays 10% commission on the final confirmed deal amount."
         );
 
         const ownerPhone = String(machine.ownerPhone || "").replace(/\D/g, "");

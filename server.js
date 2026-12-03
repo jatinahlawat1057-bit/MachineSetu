@@ -138,6 +138,45 @@ const adminLoginLimiter = rateLimit({
 app.use("/api", apiLimiter);
 
 /* =====================================
+   CUSTOMER: GOOGLE SIGN-IN / SIGN-UP
+===================================== */
+app.post("/api/auth/google", async (req, res, next) => {
+    try {
+        const idToken = typeof req.body?.idToken === "string" ? req.body.idToken : "";
+        if (!idToken || idToken.length > 10000) {
+            return res.status(400).json({ success: false, error: "A valid Google ID token is required." });
+        }
+
+        // Supabase Auth verifies the Google ID token against the configured Google provider.
+        const { data, error } = await supabase.auth.signInWithIdToken({
+            provider: "google",
+            token: idToken
+        });
+        if (error || !data?.session || !data?.user) {
+            console.error("Google sign-in rejected:", error?.message || "No session returned");
+            return res.status(401).json({ success: false, error: "Google sign-in could not be verified. Check that Google provider is enabled in Supabase." });
+        }
+
+        return res.json({
+            success: true,
+            session: {
+                accessToken: data.session.access_token,
+                refreshToken: data.session.refresh_token,
+                expiresAt: data.session.expires_at
+            },
+            user: {
+                id: data.user.id,
+                email: data.user.email,
+                name: data.user.user_metadata?.full_name || data.user.user_metadata?.name || data.user.email,
+                avatar: data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/* =====================================
    SUPABASE DATABASE
 ===================================== */
 
@@ -846,7 +885,7 @@ app.post(
                     rate_type: machine.rateType || "day",
                     rental_units: rentalUnits,
                     estimated_amount: estimatedAmount,
-                    commission_rate: 0.05,
+                    commission_rate: 0.10,
                     status: "requested",
                     commission_status: "due"
                 })
@@ -864,7 +903,7 @@ app.post(
                 estimatedAmount: Number(data.estimated_amount),
                 rateType: data.rate_type,
                 rentalUnits: data.rental_units,
-                commissionRate: 5
+                commissionRate: 10
             });
         } catch (error) {
             next(error);
@@ -1200,7 +1239,7 @@ app.get(
                 }
             });
 
-            res.json({ success: true, commissionRate: 5, summary });
+            res.json({ success: true, commissionRate: 10, summary });
         } catch (error) {
             next(error);
         }
@@ -1219,7 +1258,7 @@ app.patch(
             if (status === "confirmed") {
                 if (req.body.ownerCommissionAccepted !== true) {
                     return res.status(400).json({
-                        error: "Confirm that the machine owner has explicitly accepted the 5% commission before confirming this deal."
+                        error: "Confirm that the machine owner has explicitly accepted the 10% commission before confirming this deal."
                     });
                 }
 
@@ -1230,14 +1269,14 @@ app.patch(
                     });
                 }
 
-                const commissionAmount = Number((confirmedAmount * 0.05).toFixed(2));
+                const commissionAmount = Number((confirmedAmount * 0.10).toFixed(2));
                 const { data, error } = await supabase
                     .from("machine_deals")
                     .update({
                         status: "confirmed",
                         confirmed_amount: confirmedAmount,
                         owner_commission_accepted: true,
-                        commission_rate: 0.05,
+                        commission_rate: 0.10,
                         commission_amount: commissionAmount,
                         commission_status: "due",
                         confirmed_at: new Date().toISOString(),
@@ -1259,7 +1298,7 @@ app.patch(
 
                 return res.json({
                     success: true,
-                    message: "Deal confirmed. 5% commission has been added to the amount due.",
+                    message: "Deal confirmed. 10% commission has been added to the amount due.",
                     deal: data
                 });
             }

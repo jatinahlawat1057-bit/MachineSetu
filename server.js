@@ -250,6 +250,7 @@ function databaseRowToListing(row) {
 
         ownerName: row.owner_name,
         ownerPhone: row.owner_phone,
+        ownerUserId: row.owner_user_id || null,
 
         ownerManageTokenHash:
             row.owner_manage_token_hash || null,
@@ -285,6 +286,7 @@ function listingToDatabaseRow(listing) {
 
         owner_name: listing.ownerName,
         owner_phone: listing.ownerPhone,
+        owner_user_id: listing.ownerUserId || null,
 
         owner_manage_token_hash:
             listing.ownerManageTokenHash || null,
@@ -338,12 +340,9 @@ async function saveListings(listings) {
         listingToDatabaseRow
     );
 
-    const { error } = await supabase.rpc(
-        "replace_machine_listings",
-        {
-            payload: rows
-        }
-    );
+    const { error } = await supabase
+        .from("machines")
+        .upsert(rows, { onConflict: "id" });
 
     if (error) {
         throw new Error(
@@ -487,6 +486,7 @@ function removeOwnerSecret(listing) {
     };
 
     delete safeListing.ownerManageTokenHash;
+    delete safeListing.ownerUserId;
 
     return safeListing;
 }
@@ -528,6 +528,18 @@ function requireAdmin(req, res, next) {
 /* =====================================
    OWNER AUTHENTICATION
 ===================================== */
+
+async function requireUser(req, res, next) {
+    try {
+        const authorization = req.headers.authorization || "";
+        const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+        if (!token || token.length < 100) return res.status(401).json({ success: false, error: "Please sign in with Google to continue." });
+        const { data, error } = await supabase.auth.getUser(token);
+        if (error || !data?.user?.id) return res.status(401).json({ success: false, error: "Your session is invalid. Please sign in again." });
+        req.authUser = data.user;
+        next();
+    } catch (error) { next(error); }
+}
 
 async function requireListingOwner(
     req,
@@ -699,6 +711,7 @@ app.get(
 
 app.post(
     "/api/machines",
+    requireUser,
     listingLimiter,
     async (req, res, next) => {
         try {
@@ -835,6 +848,7 @@ app.post(
 
                 ownerName,
                 ownerPhone,
+                ownerUserId: req.authUser.id,
 
                 ownerManageTokenHash,
 
@@ -910,6 +924,7 @@ app.post(
                     machine_title: machine.title,
                     owner_name: machine.ownerName,
                     owner_phone: machine.ownerPhone,
+                    owner_user_id: machine.ownerUserId || null,
                     customer_name: customerName,
                     customer_phone: customerPhone,
                     machine_rate: Number(machine.price),
@@ -941,6 +956,66 @@ app.post(
         }
     }
 );
+
+/* =====================================
+   OWNER: ACCOUNT BUSINESS DASHBOARD
+===================================== */
+app.get("/api/owner/dashboard", requireUser, ownerLimiter, async (req, res, next) => {
+    try {
+        const userId = req.authUser.id;
+        const [machinesResult, dealsResult] = await Promise.all([
+            supabase.from("machines").select("*").eq("owner_user_id", userId).order("created_at", { ascending: false }).limit(500),
+            supabase.from("machine_deals").select("*").eq("owner_user_id", userId).order("requested_at", { ascending: false }).limit(500)
+        ]);
+        if (machinesResult.error) throw new Error("Unable to load your machines: " + machinesResult.error.message);
+        if (dealsResult.error) throw new Error("Unable to load your rental history: " + dealsResult.error.message);
+        const machines = (machinesResult.data || []).map(databaseRowToListing).map(removeOwnerSecret);
+        const deals = dealsResult.data || [];
+        const confirmedDeals = deals.filter(deal => deal.status === "confirmed");
+        const rentalsByMachine = confirmedDeals.reduce((counts, deal) => {
+            const key = String(deal.machine_id);
+            counts[key] = (counts[key] || 0) + 1;
+            return counts;
+        }, {});
+        const machinesWithRentalCounts = machines.map(machine => ({
+            ...machine,
+            rentalCount: rentalsByMachine[String(machine.id)] || 0
+        }));
+        const stats = {
+            totalMachines: machines.length,
+            activeListings: machines.filter(machine => machine.status === "active").length,
+            rentedMachines: new Set(confirmedDeals.map(deal => String(deal.machine_id))).size,
+            totalRentals: confirmedDeals.length,
+            pendingRequests: deals.filter(deal => deal.status === "requested").length,
+            completedDeals: confirmedDeals.length,
+            totalRentalValue: Number(confirmedDeals.reduce((sum, deal) => sum + Number(deal.confirmed_amount || 0), 0).toFixed(2)),
+            commissionDue: Number(confirmedDeals.filter(deal => deal.commission_status !== "paid").reduce((sum, deal) => sum + Number(deal.commission_amount || 0), 0).toFixed(2))
+        };
+        return res.json({ success: true, stats, machines: machinesWithRentalCounts, deals });
+    } catch (error) { next(error); }
+});
+
+/* =====================================
+   OWNER: CLAIM PREVIOUSLY LISTED MACHINE
+===================================== */
+app.post("/api/owner/claim", requireUser, ownerLimiter, async (req, res, next) => {
+    try {
+        const listingId = cleanText(req.body?.listingId, 100);
+        const ownerToken = typeof req.body?.ownerToken === "string" ? req.body.ownerToken : "";
+        if (!listingId || ownerToken.length !== 64) return res.status(400).json({ success: false, error: "A valid listing and owner key are required." });
+        const tokenHash = hashOwnerToken(ownerToken);
+        const { data, error } = await supabase.from("machines")
+            .update({ owner_user_id: req.authUser.id })
+            .eq("id", listingId)
+            .eq("owner_manage_token_hash", tokenHash)
+            .or("owner_user_id.is.null,owner_user_id.eq." + req.authUser.id)
+            .select("id")
+            .maybeSingle();
+        if (error) throw new Error("Unable to link your listing: " + error.message);
+        if (!data) return res.status(403).json({ success: false, error: "This listing key is invalid or the machine is linked to another account." });
+        return res.json({ success: true, message: "Machine linked to your Google account." });
+    } catch (error) { next(error); }
+});
 
 /* =====================================
    OWNER: GET OWN LISTING
